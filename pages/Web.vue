@@ -48,7 +48,7 @@
         v-card.skill-card
           v-carousel.card-carousel(v-if="site.imgs && site.imgs.length > 1" height="180" hide-delimiter-background show-arrows="hover")
             v-carousel-item(v-for="(src, i) in site.imgs" :key="src" :src="src" cover :alt="site.title + ' screenshot ' + (i + 1)")
-          a(v-else :href="site.url" target="_blank")
+          a(v-else :href="site.url || site.repo" target="_blank")
             v-img(v-if="site.img" :src="site.img" cover height="180" :alt="site.title + ' screenshot'")
             .card-placeholder(v-else)
               img.brand-logo(v-if="site.logo" :src="site.logo" alt="logo")
@@ -59,7 +59,7 @@
             .tech-chips
               v-chip(v-for="t in site.tech" :key="t" size="x-small" variant="tonal" color="primary" class="mr-1 mb-1") {{ t }}
           v-card-actions
-            v-btn(variant="outlined" color="primary" :href="site.url" target="_blank")
+            v-btn(v-if="site.url" variant="outlined" color="primary" :href="site.url" target="_blank")
               i.fas.fa-external-link-alt.mr-2
               span Explore
             v-btn(v-if="site.repo" variant="text" color="primary" :href="site.repo" target="_blank")
@@ -146,7 +146,7 @@ export default {
       { title: "Hyphi", img: "/images/front-end/hyphi.png", imgs: ["/images/front-end/hyphi.png", "/images/front-end/hyphi-2.jpg", "/images/front-end/hyphi-3.jpg"], description: "Site for an open-source LED art hardware design company crafting luminescent pieces for live events, flow arts, and living spaces.", tech: ["HTML","Netlify"], url: "https://hyphi.art/", repo: "" },
       { title: "Hyphi Tools", img: "/images/front-end/hyphi-tools.jpg", imgs: ["/images/front-end/hyphi-tools.jpg", "/images/front-end/hyphi-tools-2.jpg", "/images/front-end/hyphi-tools-3.jpg"], description: "Browser tools for the Hyphi studio: origami fold design and crease-pattern editing, the PolyForge LED fixture generator, an LED wiring harness planner, QR code generation and a link shortener.", tech: ["React","Vue","Vite","Rabbit Ear","Netlify"], url: "https://tools.hyphi.art/", repo: "https://github.com/skyfly200/hyphi-tools" },
       { title: "Front Range Mycological Society", img: "/images/front-end/frms.png", imgs: ["/images/front-end/frms.png", "/images/front-end/frms-2.jpg", "/images/front-end/frms-3.jpg"], description: "A website for the Front Range Mycological Society, exploring the world of fungi through education, forays, and community building.", tech: ["Vue","Nuxt","Markdown","Netlify"], url: "https://frontrangemycosociety.org/", repo: "https://github.com/skyfly200/frms-site" },
-      { title: "TinyBoxes DAPP", img: "/images/front-end/tinybox.shop.png", description: "Site for minting and viewing NFTs stored on the Ethereum blockchain.", tech: ["Solidity","Hardhat","Node","Vue","Netlify"], url: "http://tinybox.shop/", repo: "https://github.com/skyfly200/tiny-boxes" },
+      { title: "TinyBoxes DAPP", img: "/images/front-end/tinybox.shop.png", description: "Site for minting and viewing NFTs stored on the Ethereum blockchain.", tech: ["Solidity","Hardhat","Node","Vue","Netlify"], url: "", repo: "https://github.com/skyfly200/tiny-boxes" },
       { title: "Polytope Solutions", img: "/images/front-end/PolytopeSolutions.png", imgs: ["/images/front-end/PolytopeSolutions.png", "/images/front-end/polytope-2.jpg", "/images/front-end/polytope-3.jpg"], description: "Tech solutions consulting brand.", tech: ["Vue","Vuetify","Netlify Functions","Mailgun"], url: "https://polytopesolutions.com/", repo: "https://github.com/skyfly200/Polytope-Solutions" },
       { title: "Landscaping Website", img: "/images/front-end/earth-accents.png", imgs: ["/images/front-end/earth-accents.png", "/images/front-end/earth-accents-2.jpg", "/images/front-end/earth-accents-3.jpg"], description: "Site for a local landscaping company to showcase their work.", tech: ["Vue","Nuxt","Vuetify","Netlify"], url: "https://earthaccents.netlify.app/", repo: "https://github.com/skyfly200/earth-accents-site" },
       { title: "Colorado Community Radio Network", img: "/images/front-end/coloradocommunityradio.png", description: "Official site to connect stations and share the purpose of our network.", tech: ["PHP","Bootstrap","Digital Ocean"], url: "http://coloradocommunityradio.com", repo: "https://github.com/skyfly200/CCRN-Website" },
