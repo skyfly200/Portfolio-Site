@@ -46,8 +46,10 @@
     v-row
       v-col(v-for="site in sites" :key="site.title" cols="12" sm="6" lg="4")
         v-card.skill-card
-          a(:href="site.url" target="_blank")
-            v-img(v-if="site.img" :src="site.img" cover height="180")
+          v-carousel.card-carousel(v-if="site.imgs && site.imgs.length > 1" height="180" hide-delimiter-background show-arrows="hover")
+            v-carousel-item(v-for="(src, i) in site.imgs" :key="src" :src="src" cover :alt="site.title + ' screenshot ' + (i + 1)")
+          a(v-else :href="site.url" target="_blank")
+            v-img(v-if="site.img" :src="site.img" cover height="180" :alt="site.title + ' screenshot'")
             .card-placeholder(v-else)
               img.brand-logo(v-if="site.logo" :src="site.logo" alt="logo")
               i.fas(v-else :class="site.placeholderIcon || 'fa-code'")
@@ -135,13 +137,14 @@ export default {
       { caption: "DigitalOcean", id: "do-logo",        img: "do.png",        url: "https://www.digitalocean.com/" },
     ],
     sites: [
-      { title: "Bramble", img: "/images/front-end/bramble.jpg", placeholderIcon: "fa-project-diagram", description: "A generative design engine that keeps power, heat, water, structure and assembly in one model, so a change in one system shows its effect on the rest. Includes solar site modeling from LiDAR terrain, battery and off-grid sizing, and RF link planning.", tech: ["Nuxt","Vuetify","BaklavaJS","Chart.js","Netlify"], url: "https://bramble-gen.netlify.app/", repo: "" },
+      { title: "Bramble", img: "/images/front-end/bramble.jpg", imgs: ["/images/front-end/bramble.jpg", "/images/front-end/bramble-2.jpg", "/images/front-end/bramble-3.jpg"], placeholderIcon: "fa-project-diagram", description: "A generative design engine that keeps power, heat, water, structure and assembly in one model, so a change in one system shows its effect on the rest. Includes solar site modeling from LiDAR terrain, battery and off-grid sizing, and RF link planning.", tech: ["Nuxt","Vuetify","BaklavaJS","Chart.js","Netlify"], url: "https://bramble-gen.netlify.app/", repo: "" },
       { title: "PolyForge", img: "/images/front-end/polyforge.jpg", placeholderIcon: "fa-dice-d20", description: "Generates flat flex-PCB nets for polyhedral LED fixtures: unfolds the solid, routes the LED chain across the folds and checks bend limits, then exports DXF, KiCad, GLB and STL files.", tech: ["Vue","Vite","KiCad","Netlify"], url: "https://tools.hyphi.art/polyforge", repo: "https://github.com/skyfly200/hyphi-tools" },
-      { title: "DJ Library Tool", placeholderIcon: "fa-compact-disc", description: "Analyzes a local DJ music library: BPM, key, instrument tags, waveforms and subgenres, with a browser dashboard to sort tracks and a two-deck practice player.", tech: ["Python","YAMNet","MusicBrainz","JavaScript"], url: "https://github.com/skyfly200/DJ-Tracks", repo: "https://github.com/skyfly200/DJ-Tracks" },
-      { title: "NexStrata", img: "/images/front-end/nexstrata.jpg", placeholderIcon: "fa-map-marked-alt", description: "Maps mushroom observations from iNaturalist, each one carrying the ground it was found on — terrain, weather, canopy, soil, and exposure — so you can ask what the places have in common, not just where the dots are.", tech: ["Vue","Nuxt","Leaflet","iNaturalist API","Netlify"], url: "https://nexstrata.netlify.app/map", repo: "https://github.com/skyfly200/data-map" },
-      { title: "Bright Waves", img: "/images/front-end/bright-waves.png", logo: "/images/bright-waves-logo.svg", description: "Generative algorithmic art for the Bright Waves creative brand: nearly 200 interactive, audio-reactive sketches with a mixer, patch bay, autopilot and fullscreen display mode for live visuals.", tech: ["Vue","Vite","Canvas API","WebGL","Netlify"], url: "https://algo-sketch.netlify.app/", repo: "https://github.com/skyfly200/algorithmic-sketchbook" },
+      { title: "DJ Library Tool", img: "/images/front-end/dj-library-1.jpg", imgs: ["/images/front-end/dj-library-1.jpg", "/images/front-end/dj-library-2.jpg", "/images/front-end/dj-library-3.jpg", "/images/front-end/dj-library-4.jpg"], placeholderIcon: "fa-compact-disc", description: "Analyzes a local DJ music library: BPM, key, instrument tags, waveforms and subgenres, with a browser dashboard to sort tracks and a two-deck practice player.", tech: ["Python","YAMNet","MusicBrainz","JavaScript"], url: "https://github.com/skyfly200/DJ-Tracks", repo: "https://github.com/skyfly200/DJ-Tracks" },
+      { title: "NexStrata", img: "/images/front-end/nexstrata.jpg", imgs: ["/images/front-end/nexstrata.jpg", "/images/front-end/nexstrata-2.jpg", "/images/front-end/nexstrata-3.jpg", "/images/front-end/nexstrata-4.jpg"], placeholderIcon: "fa-map-marked-alt", description: "Maps mushroom observations from iNaturalist, each one carrying the ground it was found on — terrain, weather, canopy, soil, and exposure — so you can ask what the places have in common, not just where the dots are.", tech: ["Vue","Nuxt","Leaflet","iNaturalist API","Netlify"], url: "https://nexstrata.netlify.app/map", repo: "https://github.com/skyfly200/data-map" },
+      { title: "Foray Assist", img: "/images/front-end/foray-assist-1.jpg", imgs: ["/images/front-end/foray-assist-1.jpg", "/images/front-end/foray-assist-2.jpg"], placeholderIcon: "fa-seedling", description: "An offline-first field app for mushroom forays: log finds with photos and voice notes, group photo bursts into specimens, pick the sharpest shots on the device, and publish observations to iNaturalist with location privacy.", tech: ["Nuxt","Vuetify","PWA","Dexie","Leaflet","iNaturalist API"], url: "https://foray-assist.vercel.app/", repo: "" },
+      { title: "Bright Waves", img: "/images/front-end/bright-waves.png", imgs: ["/images/front-end/bright-waves.png", "/images/front-end/bright-waves-2.jpg", "/images/front-end/bright-waves-3.jpg", "/images/front-end/bright-waves-4.jpg"], logo: "/images/bright-waves-logo.svg", description: "Generative algorithmic art for the Bright Waves creative brand: nearly 200 interactive, audio-reactive sketches with a mixer, patch bay, autopilot and fullscreen display mode for live visuals.", tech: ["Vue","Vite","Canvas API","WebGL","Netlify"], url: "https://algo-sketch.netlify.app/", repo: "https://github.com/skyfly200/algorithmic-sketchbook" },
       { title: "Hyphi", img: "/images/front-end/hyphi.png", description: "Site for an open-source LED art hardware design company crafting luminescent pieces for live events, flow arts, and living spaces.", tech: ["HTML","Netlify"], url: "https://hyphi.art/", repo: "" },
-      { title: "Hyphi Tools", img: "/images/front-end/hyphi-tools.jpg", description: "Browser tools for the Hyphi studio: origami fold design and crease-pattern editing, the PolyForge LED fixture generator, an LED wiring harness planner, QR code generation and a link shortener.", tech: ["React","Vue","Vite","Rabbit Ear","Netlify"], url: "https://tools.hyphi.art/", repo: "https://github.com/skyfly200/hyphi-tools" },
+      { title: "Hyphi Tools", img: "/images/front-end/hyphi-tools.jpg", imgs: ["/images/front-end/hyphi-tools.jpg", "/images/front-end/hyphi-tools-2.jpg", "/images/front-end/hyphi-tools-3.jpg"], description: "Browser tools for the Hyphi studio: origami fold design and crease-pattern editing, the PolyForge LED fixture generator, an LED wiring harness planner, QR code generation and a link shortener.", tech: ["React","Vue","Vite","Rabbit Ear","Netlify"], url: "https://tools.hyphi.art/", repo: "https://github.com/skyfly200/hyphi-tools" },
       { title: "Front Range Mycological Society", img: "/images/front-end/frms.png", description: "A website for the Front Range Mycological Society, exploring the world of fungi through education, forays, and community building.", tech: ["Vue","Nuxt","Markdown","Netlify"], url: "https://frontrangemycosociety.org/", repo: "https://github.com/skyfly200/frms-site" },
       { title: "TinyBoxes DAPP", img: "/images/front-end/tinybox.shop.png", description: "Site for minting and viewing NFTs stored on the Ethereum blockchain.", tech: ["Solidity","Hardhat","Node","Vue","Netlify"], url: "http://tinybox.shop/", repo: "https://github.com/skyfly200/tiny-boxes" },
       { title: "Polytope Solutions", img: "/images/front-end/PolytopeSolutions.png", description: "Tech solutions consulting brand.", tech: ["Vue","Vuetify","Netlify Functions","Mailgun"], url: "https://polytopesolutions.com/", repo: "https://github.com/skyfly200/Polytope-Solutions" },
@@ -271,6 +274,15 @@ export default {
   .tech-chips
     display: flex
     flex-wrap: wrap
+
+  .card-carousel
+    .v-window__controls .v-btn
+      background: rgba(0,0,0,0.45)
+    .v-carousel__controls
+      height: 28px
+      .v-btn
+        width: 20px
+        height: 20px
 
   .card-placeholder
     height: 180px
