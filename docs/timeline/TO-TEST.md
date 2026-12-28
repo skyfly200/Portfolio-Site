@@ -8,3 +8,6 @@
 - [ ] In a private window, only the public share shows.
 - [ ] A friend account sees both shares and no other data.
 - [ ] The other pages of the site work as before (the build moved to Node 22).
+- [ ] Signed out, `/timeline` shows the hand-written entries and only the public shares.
+- [ ] `/bio` looks as before.
+- [ ] As owner, with imported data, the years with Maps data show a day list.

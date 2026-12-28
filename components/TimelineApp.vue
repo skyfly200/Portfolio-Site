@@ -11,11 +11,13 @@
     .account(v-else-if="me")
       span {{ me.email }}
       button(type="button" @click="signOut") Sign out
-    form(v-else-if="ready" @submit.prevent="signIn")
-      input(v-model="email" type="email" autocomplete="username" placeholder="Email" required)
-      input(v-model="password" type="password" autocomplete="current-password" placeholder="Password" required)
-      button(type="submit") Sign in
-      button.link(type="button" @click="recover") Forgot password
+    details.signin(v-else-if="ready")
+      summary Sign in
+      form(@submit.prevent="signIn")
+        input(v-model="email" type="email" autocomplete="username" placeholder="Email" required)
+        input(v-model="password" type="password" autocomplete="current-password" placeholder="Password" required)
+        button(type="submit") Sign in
+        button.link(type="button" @click="recover") Forgot password
 
     p.status(v-if="status" role="status") {{ status }}
 
@@ -27,50 +29,62 @@
           option(value="public") Public
 
       template(v-if="view === 'me'")
-        label.file Import a Timeline file
-          input(type="file" accept=".json,application/json" @change="importFile" :disabled="busy")
-        label Year
-          select(v-model="year" @change="pickYear")
-            option(value="") All years
-            option(v-for="y in years" :key="y" :value="y") {{ y }}
-        label From
-          input(type="date" v-model="from" @change="year = ''")
-        label To
-          input(type="date" v-model="to" @change="year = ''")
+        .filters
+          label Year
+            select(v-model="year" @change="pickYear")
+              option(value="") All years
+              option(v-for="y in years" :key="y" :value="y") {{ y }}
+          label From
+            input(type="date" v-model="from" @change="year = ''")
+          label To
+            input(type="date" v-model="to" @change="year = ''")
         label.row
           input(type="checkbox" v-model="routes")
           | Show routes
         p.hint(v-if="routes && !from && !to") Pick a year or dates to see routes.
 
-        fieldset
-          legend Share
-          p.hint(v-if="center") One place selected.
-            button.link(type="button" @click="center = null") Clear
-          p.hint(v-else) Pick dates, or a place on the map.
-          input(v-model="share.title" placeholder="Title (people will see this)" maxlength="80")
-          select(v-model="share.level")
-            option(value="friends") With friends
-            option(value="public") With everyone
-          label.row(v-if="share.level === 'friends'")
-            input(type="checkbox" v-model="share.routes")
-            | Include routes
-          button(type="button" @click="addShare" :disabled="busy || !canShare") Share
+        details.share(:open="Boolean(center)")
+          summary Share
+          fieldset
+            p.hint(v-if="center") One place selected.
+              button.link(type="button" @click="center = null") Clear
+            p.hint(v-else) Pick dates, or a place on the map.
+            input(v-model="share.title" placeholder="Title (people will see this)" maxlength="80")
+            select(v-model="share.level")
+              option(value="friends") With friends
+              option(value="public") With everyone
+            label.row(v-if="share.level === 'friends'")
+              input(type="checkbox" v-model="share.routes")
+              | Include routes
+            button(type="button" @click="addShare" :disabled="busy || !canShare") Share
 
-        ul.shares
-          li(v-for="s in shares" :key="s.id")
-            span {{ s.title }} ({{ s.level === 'public' ? 'everyone' : 'friends' }}, {{ describe(s) }})
-            button.link(type="button" @click="removeShare(s.id)" :disabled="busy") Remove
+          ul.shares
+            li(v-for="s in shares" :key="s.id")
+              span {{ s.title }} ({{ s.level === 'public' ? 'everyone' : 'friends' }}, {{ describe(s) }})
+              button.link(type="button" @click="removeShare(s.id)" :disabled="busy") Remove
 
-        .days
-          button.day(v-for="d in days.slice(0, shownDays)" :key="d[0]" type="button" @click="pickDay(d[0])") {{ d[0] }} ({{ d[1] }})
-          button(v-if="days.length > shownDays" type="button" @click="shownDays += 60") Show more days
-        button.link.danger(type="button" @click="deleteAll" :disabled="busy") Delete all stored data
+        details.data(:open="!years.length")
+          summary Import or delete
+          label.file Import a Timeline file
+            input(type="file" accept=".json,application/json" @change="importFile" :disabled="busy")
+          button.link.danger(type="button" @click="deleteAll" :disabled="busy") Delete all stored data
 
-    template(v-if="layer")
-      p.hint(v-if="!layer.shares.length") Nothing is shared here yet.
-      ul.shares
-        li(v-for="(s, i) in layer.shares" :key="i")
-          button.link(type="button" @click="zoomTo(s)") {{ s.title || 'Places' }} ({{ s.places.length }})
+    p.hint(v-if="layer && me && !layer.shares.length") Nothing is shared here yet.
+
+    ol.feed
+      li.year(v-for="group in feed" :key="group.year")
+        h2 {{ group.year }}
+        template(v-for="(item, i) in group.items" :key="item.kind + i")
+          article.story(v-if="item.kind === 'story'")
+            h3 {{ item.title }}
+            p(v-if="item.text") {{ item.text }}
+            img(v-if="item.image" :src="item.image" :alt="item.title" loading="lazy")
+            iframe(v-if="item.video" :src="item.video" :title="item.title" loading="lazy" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen)
+          button.link.shared(v-else-if="item.kind === 'shared'" type="button" @click="zoomTo(item.share)") {{ item.share.title || 'Places' }} ({{ item.share.places.length }})
+          details.maps(v-else-if="item.kind === 'maps'" :open="Boolean(from || to) || group.year === latestMapsYear")
+            summary Maps: {{ item.days.length }} {{ item.days.length === 1 ? 'day' : 'days' }}
+            button.day(v-for="d in item.days.slice(0, shownDays[group.year] || 60)" :key="d[0]" type="button" @click="pickDay(d[0])") {{ d[0] }} ({{ d[1] }})
+            button(v-if="item.days.length > (shownDays[group.year] || 60)" type="button" @click="shownDays[group.year] = (shownDays[group.year] || 60) + 60") Show more days
 
   .map(ref="mapEl")
 </template>
@@ -80,6 +94,8 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import * as identity from '@netlify/identity'
 import { parseExport, mergeVisits, mergePaths, uniqueHomes } from '../lib/timeline/parse.js'
 import { buildSnapshot, isBounded } from '../lib/timeline/share.js'
+import { buildFeed } from '../lib/timeline/feed.js'
+import { story } from '../lib/timeline/story.js'
 
 const API = '/.netlify/functions/timeline'
 
@@ -87,7 +103,7 @@ const ready = ref(false), busy = ref(false), status = ref(''), step = ref(''), i
 const email = ref(''), password = ref('')
 const me = ref(null)
 const view = ref('me')
-const year = ref(''), from = ref(''), to = ref(''), routes = ref(false), center = ref(null), shownDays = ref(60)
+const year = ref(''), from = ref(''), to = ref(''), routes = ref(false), center = ref(null), shownDays = reactive({})
 const share = reactive({ title: '', level: 'friends', routes: false })
 const index = ref({ years: [], months: [], homes: [] })
 const visitsByYear = ref({})
@@ -107,6 +123,16 @@ const days = computed(() => {
   for (const v of shown.value) count.set(v[0].slice(0, 10), (count.get(v[0].slice(0, 10)) || 0) + 1)
   return [...count].reverse()
 })
+// The panel list: hand-written entries, plus what this viewer may see from Maps.
+// The owner's own view is newest first. Everyone else reads it oldest first.
+const feed = computed(() => {
+  const own = isOwner.value && !layer.value
+  return buildFeed({
+    story, days: own ? days.value : [], shares: layer.value?.shares || [], newestFirst: own,
+    from: own ? from.value : '', to: own ? to.value : ''
+  })
+})
+const latestMapsYear = computed(() => days.value[0]?.[0].slice(0, 4))
 const draft = computed(() => ({
   title: share.title.trim(), level: share.level, routes: share.level === 'friends' && share.routes,
   from: from.value, to: to.value, ...(center.value ? { center: center.value, radiusKm: 0.15 } : {})
@@ -372,7 +398,7 @@ onMounted(async () => {
   .side
     box-sizing: border-box
     flex: none
-    width: 300px
+    width: 360px
     padding: 16px
     overflow-y: auto
 
@@ -384,6 +410,57 @@ onMounted(async () => {
   h1
     font-family: 'Nixie One', sans-serif
     margin: 8px 0
+
+  a.back
+    color: white
+
+  summary
+    cursor: pointer
+    margin: 10px 0
+
+  .filters
+    display: grid
+    grid-template-columns: 1fr 1fr
+    column-gap: 8px
+
+    label:first-child
+      grid-column: 1 / -1
+
+  .feed
+    list-style: none
+    margin: 16px 0 0
+    padding: 0
+
+  .year
+    border-left: 2px solid #7627d0
+    padding: 0 0 8px 12px
+
+    h2
+      font-family: 'Nixie One', sans-serif
+      font-size: 1.1rem
+
+  .story
+    margin: 8px 0 12px
+
+    h3
+      font-size: 0.95rem
+
+    p
+      font-size: 0.85rem
+      opacity: 0.8
+
+    img, iframe
+      display: block
+      width: 100%
+      margin-top: 6px
+      border-radius: 4px
+
+    iframe
+      aspect-ratio: 16 / 9
+
+  button.shared
+    display: block
+    margin: 6px 0
 
   label, fieldset, form, .account
     display: block
@@ -456,5 +533,5 @@ onMounted(async () => {
 
     .side
       width: 100%
-      max-height: 50vh
+      max-height: 60vh
 </style>

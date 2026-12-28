@@ -1,6 +1,13 @@
 # Timeline app
 
-The page is `/timeline`. The code is public. The data is private.
+The page is `/timeline`. The code is public. The Maps data is private.
+
+The page shows two things in one list, by year:
+
+- The hand-written life timeline (`lib/timeline/story.js`). It is public. `/bio` shows the same file.
+- The Google Maps history, only as far as your role permits.
+
+`lib/timeline/feed.js` builds the list. Each item has a `kind`, so another kind (photos) can join later.
 
 ## Layers
 
