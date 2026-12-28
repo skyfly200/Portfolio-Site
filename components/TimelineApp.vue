@@ -43,7 +43,8 @@
           input(type="checkbox" v-model="routes")
           | Show routes
         p.hint(v-if="routes && !from && !to && latestMonth") Routes for {{ latestMonth }}. Pick a year or dates for others.
-        p.hint(v-if="routes && index.months.length") Solid line: recorded path. Dashed: only the start and end are known.
+        p.hint(v-if="routes && index.months.length") Solid: recorded path. Dashed: a guess between known points.
+        p.hint(v-if="flights.length || photos.length") Blue: a logged flight, drawn as the shortest path. Yellow: a photo.
 
         details.share(:open="Boolean(center)")
           summary Share
@@ -65,10 +66,10 @@
               span {{ s.title }} ({{ s.level === 'public' ? 'any account' : 'friends' }}, {{ describe(s) }})
               button.link(type="button" @click="removeShare(s.id)" :disabled="busy") Remove
 
-        details.data(:open="!years.length")
+        details.data(:open="!index.years.length")
           summary Import or delete
-          label.file Import a Timeline file
-            input(type="file" accept=".json,application/json" @change="importFile" :disabled="busy")
+          label.file Import a Timeline file, flight log or photo index
+            input(type="file" accept=".json,.csv,application/json,text/csv" @change="importFile" :disabled="busy")
           button.link.danger(type="button" @click="deleteAll" :disabled="busy") Delete all stored data
 
     p.hint(v-if="layer && !layer.shares.length") Nothing is shared here yet.
@@ -85,7 +86,7 @@
           button.link.shared(v-else-if="item.kind === 'shared'" type="button" @click="zoomTo(item.share)") {{ item.share.title || 'Places' }} ({{ item.share.places.length }})
           details.maps(v-else-if="item.kind === 'maps'" :open="Boolean(from || to) || group.year === latestMapsYear")
             summary Maps: {{ item.days.length }} {{ item.days.length === 1 ? 'day' : 'days' }}
-            button.day(v-for="d in item.days.slice(0, shownDays[group.year] || 60)" :key="d[0]" type="button" @click="pickDay(d[0])") {{ d[0] }} ({{ d[1] }})
+            button.day(v-for="d in item.days.slice(0, shownDays[group.year] || 60)" :key="d[0]" type="button" @click="pickDay(d[0])") {{ d[0] }} ({{ d[1] || 'photos' }})
             button(v-if="item.days.length > (shownDays[group.year] || 60)" type="button" @click="shownDays[group.year] = (shownDays[group.year] || 60) + 60") Show more days
 
   .map(v-if="!step && me" ref="mapEl")
@@ -96,6 +97,7 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import * as identity from '@netlify/identity'
 import { parseExport, mergeVisits, mergePaths, splitPaths, uniqueHomes } from '../lib/timeline/parse.js'
 import { buildSnapshot, isBounded } from '../lib/timeline/share.js'
+import { isFlightLog, parseFlights, greatCircle, withoutLoggedFlights, parsePhotoIndex, mergePhotos, photoSpots, photoLines } from '../lib/timeline/extras.js'
 import { buildFeed } from '../lib/timeline/feed.js'
 import { story } from '../lib/timeline/story.js'
 
@@ -110,6 +112,8 @@ const year = ref(''), from = ref(''), to = ref(''), routes = ref(true), center =
 const share = reactive({ title: '', level: 'friends', routes: false })
 const index = ref({ years: [], months: [], homes: [] })
 const visitsByYear = ref({})
+const photosByYear = ref({})
+const flights = ref([])
 const shares = ref([])
 const layer = ref(null)
 const mapEl = ref(null)
@@ -118,14 +122,19 @@ let L, map, group
 
 const latestMonth = computed(() => index.value.months[index.value.months.length - 1])
 const isOwner = computed(() => Boolean(me.value?.roles.includes('owner')))
-const years = computed(() => index.value.years)
+const years = computed(() => [...new Set([...index.value.years, ...(index.value.photoYears || []), ...flights.value.map(f => f.date.slice(0, 4))])].sort())
+const photos = computed(() => Object.keys(photosByYear.value).sort().flatMap(y => photosByYear.value[y]))
+const shownPhotos = computed(() => photos.value.filter(p => inRange(p[0])))
+const shownFlights = computed(() => flights.value.filter(f => inRange(f.date)))
 const visits = computed(() => Object.keys(visitsByYear.value).sort().flatMap(y => visitsByYear.value[y]))
 const inRange = start => { const d = start.slice(0, 10); return (!from.value || d >= from.value) && (!to.value || d <= to.value) }
 const shown = computed(() => visits.value.filter(v => inRange(v[0])))
 const days = computed(() => {
   const count = new Map()
   for (const v of shown.value) count.set(v[0].slice(0, 10), (count.get(v[0].slice(0, 10)) || 0) + 1)
-  return [...count].reverse()
+  // A day with only photos is a day too.
+  for (const p of shownPhotos.value) if (!count.has(p[0].slice(0, 10))) count.set(p[0].slice(0, 10), 0)
+  return [...count].sort(([a], [b]) => b.localeCompare(a))
 })
 // The panel list: hand-written entries, plus what this viewer may see from Maps.
 // The owner's own view is newest first. Everyone else reads it oldest first.
@@ -167,9 +176,11 @@ async function loadOwner() {
   const loaded = await Promise.all(index.value.years.map(async y => [y, (await api(`part=visits-${y}`)) || []]))
   visitsByYear.value = Object.fromEntries(loaded)
   shares.value = (await api('part=shares')) || []
-  status.value = !index.value.years.length ? 'No data yet. Import your Timeline file.'
+  flights.value = (await api('part=flights')) || []
+  photosByYear.value = Object.fromEntries(await Promise.all((index.value.photoYears || []).map(async y => [y, (await api(`part=photos-${y}`)) || []])))
+  status.value = !years.value.length ? 'No data yet. Import your Timeline file.'
     // Data saved by the first version has no trips without recorded points.
-    : index.value.format !== 2 ? 'Import your Timeline file again to see every trip line.' : ''
+    : index.value.months.length && index.value.format !== 2 ? 'Import your Timeline file again to see every trip line.' : ''
 }
 
 async function snapshot(level) {
@@ -202,7 +213,11 @@ function importFile(event) {
   event.target.value = ''
   if (!file) return
   run('Reading the file...', async () => {
-    const data = parseExport(JSON.parse(await file.text()))
+    const text = await file.text()
+    if (/\.csv$/i.test(file.name)) return importPhotos(parsePhotoIndex(text))
+    const json = JSON.parse(text)
+    if (isFlightLog(json)) return importFlights(parseFlights(json))
+    const data = parseExport(json)
     const newYears = Object.keys(data.visitsByYear), newMonths = Object.keys(data.pathsByMonth)
     if (!newYears.length && !newMonths.length) throw new Error('No visits or routes found in this file.')
     for (const y of newYears) {
@@ -218,6 +233,7 @@ function importFile(event) {
       months.set(m, merged)
     }
     index.value = {
+      ...index.value,
       years: [...new Set([...index.value.years, ...newYears])].sort(),
       months: [...new Set([...index.value.months, ...newMonths])].sort(),
       homes: uniqueHomes([...index.value.homes, ...data.homes]),
@@ -227,6 +243,28 @@ function importFile(event) {
     await publish()
     status.value = 'Import complete.' + (index.value.homes.length ? '' : ' The file has no home or work label. Check each preview before you share.')
   })
+}
+
+// The log is the whole list, so a new import replaces the old one.
+async function importFlights(list) {
+  if (!list.length) throw new Error('No flights found in this file.')
+  status.value = 'Saving flights...'
+  await put('part=flights', list)
+  flights.value = list
+  status.value = `${list.length} flights imported.`
+}
+async function importPhotos(byYear) {
+  const newYears = Object.keys(byYear)
+  if (!newYears.length) throw new Error('No photos with a place found in this file.')
+  for (const y of newYears) {
+    status.value = `Saving photo places for ${y}...`
+    const merged = mergePhotos(photosByYear.value[y] || [], byYear[y])
+    await put(`part=photos-${y}`, merged)
+    photosByYear.value = { ...photosByYear.value, [y]: merged }
+  }
+  index.value = { ...index.value, photoYears: [...new Set([...(index.value.photoYears || []), ...newYears])].sort() }
+  await put('part=index', index.value)
+  status.value = `${newYears.reduce((n, y) => n + byYear[y].length, 0)} photo places imported.`
 }
 
 function addShare() {
@@ -252,6 +290,8 @@ function deleteAll() {
     await api('', { method: 'DELETE' })
     months.clear()
     visitsByYear.value = {}
+    photosByYear.value = {}
+    flights.value = []
     shares.value = []
     index.value = { years: [], months: [], homes: [] }
     status.value = 'All stored data is deleted.'
@@ -303,9 +343,23 @@ async function draw() {
   if (turn !== drawing) return
   group.clearLayers()
   if (!isOwner.value) return
-  const { solid, dashed } = splitPaths(paths)
+  const { solid, dashed } = splitPaths(withoutLoggedFlights(paths, shownFlights.value))
   lines(dashed, true)
   lines(solid)
+  if (routes.value && (from.value || to.value)) lines(photoLines(shownPhotos.value, paths), true)
+  const arcs = routes.value ? shownFlights.value.map(f => ({ flight: f, points: greatCircle(f.from, f.to) })) : []
+  for (const { flight, points } of arcs) {
+    const box = node('div')
+    box.append(node('b', `${flight.fromCode} to ${flight.toCode}`), node('div', `${flight.date} ${flight.name}`), node('div', 'Shortest path, not the path flown.'))
+    L.polyline(points, { color: '#2aa9e0', weight: 2, opacity: 0.8 }).bindPopup(box).addTo(group)
+  }
+  const spots = photoSpots(shownPhotos.value)
+  for (const s of spots) {
+    const box = node('div')
+    const seen = [...s.days].sort()
+    box.append(node('b', `${s.count} photo${s.count === 1 ? '' : 's'}`), node('div', seen.length > 1 ? `${seen[0]} to ${seen[seen.length - 1]}` : seen[0]))
+    dot(s.at, 4, '#f5c518').bindPopup(box).addTo(group)
+  }
   const places = new Map()
   for (const v of shown.value) {
     const key = v[2].toFixed(4) + ',' + v[3].toFixed(4)
@@ -328,7 +382,7 @@ async function draw() {
     }
     dot(p.at, Math.min(14, 4 + Math.log2(p.visits.length) * 1.5), p.kind ? '#ff5600' : '#7627d0').bindPopup(popup).addTo(group)
   }
-  fit([...[...places.values()].map(p => p.at), ...paths.flatMap(p => p[1])])
+  fit([...[...places.values()].map(p => p.at), ...paths.flatMap(p => p[1]), ...spots.map(s => s.at), ...arcs.flatMap(a => a.points)])
 }
 
 // Picks what to show: the owner's own data, or one shared layer.
@@ -392,7 +446,7 @@ async function setPassword() {
   } catch (e) { status.value = authError(e) }
 }
 
-watch([from, to, routes, visits, index], () => { if (!layer.value) draw() })
+watch([from, to, routes, visits, index, photos, flights], () => { if (!layer.value) draw() })
 watch(view, refresh)
 
 async function makeMap() {

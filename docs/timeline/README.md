@@ -36,10 +36,25 @@ With no dates selected, the owner sees the routes of the latest month.
 The app sends no location data to a routing or map-matching service.
 Data imported before this change needs one more import to show the trips with no points.
 
+## Other sources
+
+The same import control reads three file types.
+
+| File | Result |
+|---|---|
+| `Timeline.json` | Visits and routes from Google Maps. |
+| Flight log (`"type": "flight-log"`) | A blue arc for each flight. The arc is the shortest path, not the path flown. |
+| `photo-index.csv` | A yellow dot where photos were taken. |
+
+- A new flight log replaces the old one. A second photo index adds to the data and does not copy it.
+- On the day of a logged flight, the app hides guessed Timeline lines that are longer than 200 km.
+- When you select dates, a dashed line joins the photos of each day that has no recorded route.
+- Only the owner sees flights and photos. They are not part of a share.
+
 ## Where the data is
 
-- The browser reads `Timeline.json`. The raw file does not leave your device.
-- The app stores visits and routes in Netlify Blobs.
+- The browser reads each file. The raw file does not leave your device.
+- The app stores visits, routes, flights and photo places (time and position) in Netlify Blobs.
 - `netlify/functions/timeline.mjs` is the only access to that data. It does the role check.
 - Deploy Previews use a separate store (`timeline-preview`).
 
