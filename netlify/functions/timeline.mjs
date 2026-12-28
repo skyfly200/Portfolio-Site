@@ -6,7 +6,7 @@
 import { getUser } from '@netlify/identity'
 import { getStore } from '@netlify/blobs'
 
-const PART = /^(index|shares|visits-\d{4}|paths-\d{4}-\d{2})$/
+const PART = /^(index|shares|flights|visits-\d{4}|photos-\d{4}|paths-\d{4}-\d{2})$/
 const LAYERS = ['public', 'friends']
 
 const json = (body, status = 200) =>

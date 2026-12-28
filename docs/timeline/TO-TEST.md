@@ -13,3 +13,5 @@
 - [ ] As owner, with imported data, the years with Maps data show a day list.
 - [ ] Pick one day. Solid lines follow the real path. Dashed lines join only a start and an end.
 - [ ] Pick a full year. Record if the map is slow.
+- [ ] Import the flight log. Pick a year with a flight. Check each arc and its date.
+- [ ] Import `photo-index.csv`. Record the time. Check that the dots are in the correct places.
