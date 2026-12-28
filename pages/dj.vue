@@ -8,7 +8,7 @@
   .page-header
     .header-eyebrow Boulder, Colorado
     h1.header-title DJ Skyfly
-    p.header-sub DJ sets from Skyler Fly-Wilson, on Way High Radio since 2010.
+    p.header-sub DJ sets from Skyler Fly-Wilson. DJing since 2010, starting on Way High Radio.
     .header-actions
       v-btn(color="primary" variant="elevated" href="#contact") Ask about booking
       v-btn(color="primary" variant="outlined" to="/visuals") Visuals and lighting
@@ -50,7 +50,7 @@
 useHead({ title: "DJ Skyfly" });
 
 const background = [
-  { title: "Radio", text: "DJing on Way High Radio since 2010, and now its Technical Director." },
+  { title: "Radio", text: "Started DJing on Way High Radio in 2010. Now its Technical Director." },
   { title: "Live sound", text: "I have run sound at Boulder area venues, including Shine, The Laughing Goat and The Caribou Room." },
   { title: "Stage and studio", text: "Stage Manager at Frozen Dead Guy Days 2017 and 2018. Tracked, mixed and mastered at Kodiak Lake Studios." },
 ];
