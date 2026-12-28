@@ -33,6 +33,8 @@ export default {
       _3d:      { name: "3D Design",      icon: "fa-cube",       link: "design3d",     summary: ["Art, Design, Invention", "Prototyping, Printing", "Blender, SketchUp, Maya"] },
       lighting: { name: "Lighting Design",icon: "fa-lightbulb",  link: "lighting",summary: ["MadMapper, Resolume, AfterEffects", "ArtNet, DMX, BT and WiFi (WLED)", "Addressable LEDs, Projection Mapping"] },
       gen_art:  { name: "Generative Art", icon: "fa-paint-brush",link: "genart", summary: ["On-Chain Generative Art NFTs", "Generative 3D Design", "Python, SVG, Three.js, WebGL"] },
+      dj:       { name: "DJ Skyfly",      icon: "fa-headphones", link: "dj",       summary: ["DJ sets", "Way High Radio", "Booking"] },
+      visuals:  { name: "Visuals",        icon: "fa-video",      link: "visuals",  summary: ["VJ and Projection Mapping", "Bright Waves", "LED Lighting"] },
     },
   }),
 };
