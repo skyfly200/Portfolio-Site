@@ -1,23 +1,24 @@
 <template lang="pug">
-.timeline-app
-  aside.side
-    a.back(href="/") &larr; Home
-    h1 Timeline
-
+.timeline-app(:class="{ locked: step || !me }")
+  //- Signed out, the page is only a sign-in. Add no words here that say what is behind it.
+  .gate(v-if="step || !me")
     form(v-if="step" @submit.prevent="setPassword")
       p {{ step === 'invite' ? 'Choose a password to accept your invite.' : 'Choose a new password.' }}
       input(v-model="password" type="password" autocomplete="new-password" placeholder="New password" minlength="8" required)
       button(type="submit") Save password
-    .account(v-else-if="me")
+    form(v-else-if="ready" @submit.prevent="signIn")
+      input(v-model="email" type="email" autocomplete="username" placeholder="Email" required)
+      input(v-model="password" type="password" autocomplete="current-password" placeholder="Password" required)
+      button(type="submit") Sign in
+      button.link(type="button" @click="recover") Forgot password
+    p.status(v-if="status" role="status") {{ status }}
+
+  aside.side(v-if="!step && me")
+    a.back(href="/") &larr; Home
+    h1 Timeline
+    .account
       span {{ me.email }}
       button(type="button" @click="signOut") Sign out
-    details.signin(v-else-if="ready")
-      summary Sign in
-      form(@submit.prevent="signIn")
-        input(v-model="email" type="email" autocomplete="username" placeholder="Email" required)
-        input(v-model="password" type="password" autocomplete="current-password" placeholder="Password" required)
-        button(type="submit") Sign in
-        button.link(type="button" @click="recover") Forgot password
 
     p.status(v-if="status" role="status") {{ status }}
 
@@ -26,7 +27,7 @@
         select(v-model="view")
           option(value="me") Me
           option(value="friends") Friends
-          option(value="public") Public
+          option(value="public") Any account
 
       template(v-if="view === 'me'")
         .filters
@@ -52,7 +53,7 @@
             input(v-model="share.title" placeholder="Title (people will see this)" maxlength="80")
             select(v-model="share.level")
               option(value="friends") With friends
-              option(value="public") With everyone
+              option(value="public") With anyone signed in
             label.row(v-if="share.level === 'friends'")
               input(type="checkbox" v-model="share.routes")
               | Include routes
@@ -60,7 +61,7 @@
 
           ul.shares
             li(v-for="s in shares" :key="s.id")
-              span {{ s.title }} ({{ s.level === 'public' ? 'everyone' : 'friends' }}, {{ describe(s) }})
+              span {{ s.title }} ({{ s.level === 'public' ? 'any account' : 'friends' }}, {{ describe(s) }})
               button.link(type="button" @click="removeShare(s.id)" :disabled="busy") Remove
 
         details.data(:open="!years.length")
@@ -69,7 +70,7 @@
             input(type="file" accept=".json,application/json" @change="importFile" :disabled="busy")
           button.link.danger(type="button" @click="deleteAll" :disabled="busy") Delete all stored data
 
-    p.hint(v-if="layer && me && !layer.shares.length") Nothing is shared here yet.
+    p.hint(v-if="layer && !layer.shares.length") Nothing is shared here yet.
 
     ol.feed
       li.year(v-for="group in feed" :key="group.year")
@@ -86,11 +87,11 @@
             button.day(v-for="d in item.days.slice(0, shownDays[group.year] || 60)" :key="d[0]" type="button" @click="pickDay(d[0])") {{ d[0] }} ({{ d[1] }})
             button(v-if="item.days.length > (shownDays[group.year] || 60)" type="button" @click="shownDays[group.year] = (shownDays[group.year] || 60) + 60") Show more days
 
-  .map(ref="mapEl")
+  .map(v-if="!step && me" ref="mapEl")
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import * as identity from '@netlify/identity'
 import { parseExport, mergeVisits, mergePaths, uniqueHomes } from '../lib/timeline/parse.js'
 import { buildSnapshot, isBounded } from '../lib/timeline/share.js'
@@ -98,6 +99,7 @@ import { buildFeed } from '../lib/timeline/feed.js'
 import { story } from '../lib/timeline/story.js'
 
 const API = '/.netlify/functions/timeline'
+const emit = defineEmits(['enter'])
 
 const ready = ref(false), busy = ref(false), status = ref(''), step = ref(''), inviteToken = ref('')
 const email = ref(''), password = ref('')
@@ -332,10 +334,17 @@ async function refresh() {
 // ---- account ----
 async function start() {
   me.value = null
-  if (await identity.getUser().catch(() => null)) me.value = await api('me').catch(() => null)
+  const user = await identity.getUser().catch(() => null)
+  if (user) me.value = await api('me').catch(() => null)
   ready.value = true
+  if (user && !me.value) status.value = 'Sign-in did not work. Try again.'
+  // Load no map and no data until the sign-in is complete.
+  if (!me.value || step.value) return
+  emit('enter')
+  await nextTick()
+  await makeMap()
   if (isOwner.value) await run('Loading your timeline...', loadOwner)
-  else if (me.value && !me.value.roles.includes('friend')) status.value = 'This account has no access yet. You see the public layer.'
+  else if (!me.value.roles.includes('friend')) status.value = 'This account has no role yet. You see what any account can see.'
   await refresh()
 }
 const authError = e => (e.name === 'MissingIdentityError' ? 'Netlify Identity is not turned on for this site.' : e.message)
@@ -371,7 +380,7 @@ async function setPassword() {
 watch([from, to, routes, visits], () => { if (!layer.value) draw() })
 watch(view, refresh)
 
-onMounted(async () => {
+async function makeMap() {
   L = (await import('leaflet')).default
   map = L.map(mapEl.value, { preferCanvas: true }).setView([39.7, -105], 5)
   const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
@@ -379,6 +388,9 @@ onMounted(async () => {
   street.addTo(map)
   L.control.layers({ Street: street, Satellite: satellite }).addTo(map)
   group = L.layerGroup().addTo(map)
+}
+
+onMounted(async () => {
   try {
     const result = await identity.handleAuthCallback()
     if (result?.type === 'invite') { step.value = 'invite'; inviteToken.value = result.token }
@@ -394,6 +406,16 @@ onMounted(async () => {
   height: 100vh
   color: white
   text-align: left
+
+  &.locked
+    align-items: center
+    justify-content: center
+
+  .gate
+    box-sizing: border-box
+    width: 100%
+    max-width: 320px
+    padding: 16px
 
   .side
     box-sizing: border-box

@@ -84,12 +84,12 @@ describe('access', () => {
     blobs.set('timeline/shared/friends', '{"level":"friends","shares":[1]}')
   })
 
-  it('lets anyone read only the public layer', async () => {
-    expect((await call('layer=public')).status).toBe(200)
-    for (const q of ['layer=friends', 'part=index', 'part=visits-2024', 'me']) expect((await call(q)).status).toBe(401)
+  it('gives nothing without a sign-in', async () => {
+    for (const q of ['layer=public', 'layer=friends', 'part=index', 'part=visits-2024', 'me']) expect((await call(q)).status).toBe(401)
   })
-  it('gives a signed-in user with no role nothing more', async () => {
+  it('gives a signed-in user with no role only the any-account layer', async () => {
     as()
+    expect((await call('layer=public')).status).toBe(200)
     expect((await call('layer=friends')).status).toBe(403)
     expect((await call('part=index')).status).toBe(403)
   })
