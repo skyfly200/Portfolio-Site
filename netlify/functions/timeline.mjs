@@ -1,5 +1,5 @@
 // The only door to the timeline data. Netlify Blobs has no access rules of its own.
-//   GET  ?layer=public            anyone
+//   GET  ?layer=public            signed-in user
 //   GET  ?layer=friends           role "friend" or "owner"
 //   GET  ?me                      signed-in user: email and roles
 //   GET/PUT/DELETE private data   role "owner"
@@ -23,14 +23,14 @@ export default async (req, context) => {
   })
   const shared = async name => json((await store.get(`shared/${name}`, { type: 'json' })) || { level: name, shares: [] })
 
-  if (req.method === 'GET' && layer === 'public') return shared('public')
-
+  // Nothing is readable without a sign-in.
   const user = await getUser()
   if (!user) return json({ error: 'Sign in first.' }, 401)
   const roles = user.roles || []
   const owner = roles.includes('owner')
 
   if (req.method === 'GET' && url.searchParams.has('me')) return json({ email: user.email, roles })
+  if (req.method === 'GET' && layer === 'public') return shared('public')
   if (req.method === 'GET' && layer === 'friends') {
     if (!owner && !roles.includes('friend')) return json({ error: 'No access.' }, 403)
     return shared('friends')

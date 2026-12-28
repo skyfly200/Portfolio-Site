@@ -1,16 +1,28 @@
 # Timeline app
 
-The page is `/timeline`. The code is public. The data is private.
+The page is `/timeline`. The code is public. The Maps data is private.
+
+The page shows two things in one list, by year:
+
+- The hand-written life timeline (`lib/timeline/story.js`). It is public on `/bio`, which shows the same file.
+- The Google Maps history, only as far as your role permits.
+
+`lib/timeline/feed.js` builds the list. Each item has a `kind`, so another kind (photos) can join later.
 
 ## Layers
 
+Signed out, `/timeline` shows only a sign-in. The server returns no layer without a sign-in.
+No page links to `/timeline`, and it asks search engines not to list it.
+The code is public, so this does not keep the feature itself secret. `/bio` stays public.
+
 | Viewer | Sees |
 |---|---|
-| Public (no sign-in) | Your public shares: places to about 1 km, month only, no routes. |
-| Friend (role `friend`) | Public shares, plus your friend shares with exact places, first date, number of days and optional routes. |
+| Signed out | A sign-in form. |
+| Any account (invited, no role) | The hand-written entries, and your "anyone signed in" shares: places to about 1 km, month only, no routes. |
+| Friend (role `friend`) | The same, plus your friend shares with exact places, first date, number of days and optional routes. |
 | Owner (role `owner`) | All data. |
 
-Friend shares hide a 1 km area around home and work. Public shares hide 5 km.
+Friend shares hide a 1 km area around home and work. "Anyone signed in" shares (`public` in the code) hide 5 km.
 The app also treats a spot seen on more than 30 days as home.
 
 ## Where the data is
