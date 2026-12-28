@@ -11,3 +11,5 @@
 - [ ] A reset link opens `/timeline` and asks for a new password.
 - [ ] `/bio` looks as before.
 - [ ] As owner, with imported data, the years with Maps data show a day list.
+- [ ] Pick one day. Solid lines follow the real path. Dashed lines join only a start and an end.
+- [ ] Pick a full year. Record if the map is slow.
