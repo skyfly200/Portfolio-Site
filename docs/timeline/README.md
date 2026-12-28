@@ -25,3 +25,4 @@ The app also treats a spot seen on more than 30 days as home.
 - The export has no place names.
 - The map tile servers can see which areas you look at.
 - A share applies to the data at that time. When you import again, the app builds the shares again.
+- The site loads Google's tag script on all pages, and also on this one. You can remove it in `nuxt.config.ts`.

@@ -1,12 +1,16 @@
 # Setup
 
-You must do these steps once. Netlify gives no API for steps 1 to 4.
+Done on December 27, 2026:
 
-1. Open https://app.netlify.com/projects/skylerfly/identity and select **Enable Identity**.
-2. Set registration to **Invite only**.
-3. Invite your email address.
-4. Open your user and add the role `owner`.
-5. Open the invite email, and set a password.
+- [x] Netlify Identity is on.
+- [x] Registration is **Invite only**.
+
+To do (https://app.netlify.com/projects/skylerfly/identity):
+
+1. Publish this branch.
+2. Invite the owner's email address.
+3. Open that user and add the role `owner`.
+4. Open the invite email, and set a password.
 
 For a friend: invite the address, then add the role `friend`.
 
