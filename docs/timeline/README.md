@@ -1,0 +1,28 @@
+# Timeline app
+
+The page is `/timeline`. The code is public. The data is private.
+
+## Layers
+
+| Viewer | Sees |
+|---|---|
+| Public (no sign-in) | Your public shares: places to about 1 km, month only, no routes. |
+| Friend (role `friend`) | Public shares, plus your friend shares with exact places, first date, number of days and optional routes. |
+| Owner (role `owner`) | All data. |
+
+Friend shares hide a 1 km area around home and work. Public shares hide 5 km.
+The app also treats a spot seen on more than 30 days as home.
+
+## Where the data is
+
+- The browser reads `Timeline.json`. The raw file does not leave your device.
+- The app stores visits and routes in Netlify Blobs.
+- `netlify/functions/timeline.mjs` is the only access to that data. It does the role check.
+- Deploy Previews use a separate store (`timeline-preview`).
+
+## Limits
+
+- The export has no place names.
+- The map tile servers can see which areas you look at.
+- A share applies to the data at that time. When you import again, the app builds the shares again.
+- The site loads Google's tag script on all pages, and also on this one. You can remove it in `nuxt.config.ts`.
