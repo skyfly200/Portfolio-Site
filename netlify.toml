@@ -5,3 +5,7 @@
   force = false
   [redirects.headers]
     X-From = "Netlify"
+
+# Netlify Identity and Netlify Blobs need Node 22.
+[build.environment]
+  NODE_VERSION = "22"

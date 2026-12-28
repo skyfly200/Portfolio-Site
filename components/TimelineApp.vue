@@ -1,0 +1,460 @@
+<template lang="pug">
+.timeline-app
+  aside.side
+    a.back(href="/") &larr; Home
+    h1 Timeline
+
+    form(v-if="step" @submit.prevent="setPassword")
+      p {{ step === 'invite' ? 'Choose a password to accept your invite.' : 'Choose a new password.' }}
+      input(v-model="password" type="password" autocomplete="new-password" placeholder="New password" minlength="8" required)
+      button(type="submit") Save password
+    .account(v-else-if="me")
+      span {{ me.email }}
+      button(type="button" @click="signOut") Sign out
+    form(v-else-if="ready" @submit.prevent="signIn")
+      input(v-model="email" type="email" autocomplete="username" placeholder="Email" required)
+      input(v-model="password" type="password" autocomplete="current-password" placeholder="Password" required)
+      button(type="submit") Sign in
+      button.link(type="button" @click="recover") Forgot password
+
+    p.status(v-if="status" role="status") {{ status }}
+
+    template(v-if="isOwner")
+      label View as
+        select(v-model="view")
+          option(value="me") Me
+          option(value="friends") Friends
+          option(value="public") Public
+
+      template(v-if="view === 'me'")
+        label.file Import a Timeline file
+          input(type="file" accept=".json,application/json" @change="importFile" :disabled="busy")
+        label Year
+          select(v-model="year" @change="pickYear")
+            option(value="") All years
+            option(v-for="y in years" :key="y" :value="y") {{ y }}
+        label From
+          input(type="date" v-model="from" @change="year = ''")
+        label To
+          input(type="date" v-model="to" @change="year = ''")
+        label.row
+          input(type="checkbox" v-model="routes")
+          | Show routes
+        p.hint(v-if="routes && !from && !to") Pick a year or dates to see routes.
+
+        fieldset
+          legend Share
+          p.hint(v-if="center") One place selected.
+            button.link(type="button" @click="center = null") Clear
+          p.hint(v-else) Pick dates, or a place on the map.
+          input(v-model="share.title" placeholder="Title (people will see this)" maxlength="80")
+          select(v-model="share.level")
+            option(value="friends") With friends
+            option(value="public") With everyone
+          label.row(v-if="share.level === 'friends'")
+            input(type="checkbox" v-model="share.routes")
+            | Include routes
+          button(type="button" @click="addShare" :disabled="busy || !canShare") Share
+
+        ul.shares
+          li(v-for="s in shares" :key="s.id")
+            span {{ s.title }} ({{ s.level === 'public' ? 'everyone' : 'friends' }}, {{ describe(s) }})
+            button.link(type="button" @click="removeShare(s.id)" :disabled="busy") Remove
+
+        .days
+          button.day(v-for="d in days.slice(0, shownDays)" :key="d[0]" type="button" @click="pickDay(d[0])") {{ d[0] }} ({{ d[1] }})
+          button(v-if="days.length > shownDays" type="button" @click="shownDays += 60") Show more days
+        button.link.danger(type="button" @click="deleteAll" :disabled="busy") Delete all stored data
+
+    template(v-if="layer")
+      p.hint(v-if="!layer.shares.length") Nothing is shared here yet.
+      ul.shares
+        li(v-for="(s, i) in layer.shares" :key="i")
+          button.link(type="button" @click="zoomTo(s)") {{ s.title || 'Places' }} ({{ s.places.length }})
+
+  .map(ref="mapEl")
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import * as identity from '@netlify/identity'
+import { parseExport, mergeVisits, mergePaths, uniqueHomes } from '../lib/timeline/parse.js'
+import { buildSnapshot, isBounded } from '../lib/timeline/share.js'
+
+const API = '/.netlify/functions/timeline'
+
+const ready = ref(false), busy = ref(false), status = ref(''), step = ref(''), inviteToken = ref('')
+const email = ref(''), password = ref('')
+const me = ref(null)
+const view = ref('me')
+const year = ref(''), from = ref(''), to = ref(''), routes = ref(false), center = ref(null), shownDays = ref(60)
+const share = reactive({ title: '', level: 'friends', routes: false })
+const index = ref({ years: [], months: [], homes: [] })
+const visitsByYear = ref({})
+const shares = ref([])
+const layer = ref(null)
+const mapEl = ref(null)
+const months = new Map()            // month -> paths, loaded on demand
+let L, map, group
+
+const isOwner = computed(() => Boolean(me.value?.roles.includes('owner')))
+const years = computed(() => index.value.years)
+const visits = computed(() => Object.keys(visitsByYear.value).sort().flatMap(y => visitsByYear.value[y]))
+const inRange = start => { const d = start.slice(0, 10); return (!from.value || d >= from.value) && (!to.value || d <= to.value) }
+const shown = computed(() => visits.value.filter(v => inRange(v[0])))
+const days = computed(() => {
+  const count = new Map()
+  for (const v of shown.value) count.set(v[0].slice(0, 10), (count.get(v[0].slice(0, 10)) || 0) + 1)
+  return [...count].reverse()
+})
+const draft = computed(() => ({
+  title: share.title.trim(), level: share.level, routes: share.level === 'friends' && share.routes,
+  from: from.value, to: to.value, ...(center.value ? { center: center.value, radiusKm: 0.15 } : {})
+}))
+const canShare = computed(() => draft.value.title && isBounded(draft.value))
+const describe = s => (s.center ? 'one place' : '') + (s.from || s.to ? `${s.center ? ', ' : ''}${s.from || 'start'} to ${s.to || 'now'}` : '')
+
+// ---- server ----
+async function api(query, options) {
+  const res = await fetch(`${API}?${query}`, { credentials: 'same-origin', ...options })
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Server error ${res.status}`)
+  return res.json()
+}
+const put = (query, data) => api(query, { method: 'PUT', body: JSON.stringify(data) })
+
+async function loadMonth(month) {
+  if (!months.has(month)) months.set(month, index.value.months.includes(month) ? (await api(`part=paths-${month}`)) || [] : [])
+  return months.get(month)
+}
+async function pathsBetween(a, b) {
+  const wanted = index.value.months.filter(m => (!a || m >= a.slice(0, 7)) && (!b || m <= b.slice(0, 7)))
+  return (await Promise.all(wanted.map(loadMonth))).flat()
+}
+
+async function loadOwner() {
+  status.value = 'Loading your timeline...'
+  index.value = (await api('part=index')) || { years: [], months: [], homes: [] }
+  const loaded = await Promise.all(index.value.years.map(async y => [y, (await api(`part=visits-${y}`)) || []]))
+  visitsByYear.value = Object.fromEntries(loaded)
+  shares.value = (await api('part=shares')) || []
+  status.value = index.value.years.length ? '' : 'No data yet. Import your Timeline file.'
+}
+
+async function snapshot(level) {
+  const withRoutes = shares.value.filter(s => s.routes && s.level === 'friends')
+  const paths = level === 'friends' ? (await Promise.all(withRoutes.map(s => pathsBetween(s.from, s.to)))).flat() : []
+  // Two shares can cover the same month, so remove copies.
+  return buildSnapshot(level, shares.value, visits.value, mergePaths([], paths), index.value.homes)
+}
+async function publish() {
+  await put('layer=public', await snapshot('public'))
+  await put('layer=friends', await snapshot('friends'))
+  await put('part=shares', shares.value)
+}
+
+async function run(message, work) {
+  busy.value = true
+  status.value = message
+  try {
+    await work()
+    if (status.value === message) status.value = ''
+  } catch (e) {
+    status.value = e.message
+  } finally {
+    busy.value = false
+  }
+}
+
+function importFile(event) {
+  const file = event.target.files[0]
+  event.target.value = ''
+  if (!file) return
+  run('Reading the file...', async () => {
+    const data = parseExport(JSON.parse(await file.text()))
+    const newYears = Object.keys(data.visitsByYear), newMonths = Object.keys(data.pathsByMonth)
+    if (!newYears.length && !newMonths.length) throw new Error('No visits or routes found in this file.')
+    for (const y of newYears) {
+      status.value = `Saving visits for ${y}...`
+      const merged = mergeVisits(visitsByYear.value[y] || [], data.visitsByYear[y])
+      await put(`part=visits-${y}`, merged)
+      visitsByYear.value = { ...visitsByYear.value, [y]: merged }
+    }
+    for (const [i, m] of newMonths.entries()) {
+      status.value = `Saving routes, ${i + 1} of ${newMonths.length}...`
+      const merged = mergePaths(await loadMonth(m), data.pathsByMonth[m])
+      await put(`part=paths-${m}`, merged)
+      months.set(m, merged)
+    }
+    index.value = {
+      years: [...new Set([...index.value.years, ...newYears])].sort(),
+      months: [...new Set([...index.value.months, ...newMonths])].sort(),
+      homes: uniqueHomes([...index.value.homes, ...data.homes])
+    }
+    await put('part=index', index.value)
+    await publish()
+    status.value = 'Import complete.' + (index.value.homes.length ? '' : ' The file has no home or work label. Check each preview before you share.')
+  })
+}
+
+function addShare() {
+  run('Sharing...', async () => {
+    const before = shares.value
+    shares.value = [...before, { id: Date.now().toString(36), ...draft.value }]
+    try { await publish() } catch (e) { shares.value = before; throw e }
+    share.title = ''
+    center.value = null
+    status.value = 'Shared. Use "View as" to check what people see.'
+  })
+}
+function removeShare(id) {
+  run('Removing...', async () => {
+    const before = shares.value
+    shares.value = before.filter(s => s.id !== id)
+    try { await publish() } catch (e) { shares.value = before; throw e }
+  })
+}
+function deleteAll() {
+  if (!window.confirm('Delete all timeline data and shares from this site? Your own files stay.')) return
+  run('Deleting...', async () => {
+    await api('', { method: 'DELETE' })
+    months.clear()
+    visitsByYear.value = {}
+    shares.value = []
+    index.value = { years: [], months: [], homes: [] }
+    status.value = 'All stored data is deleted.'
+  })
+}
+const pickYear = () => { from.value = year.value ? `${year.value}-01-01` : ''; to.value = year.value ? `${year.value}-12-31` : '' }
+const pickDay = day => { year.value = ''; from.value = to.value = day; routes.value = true }
+
+// ---- map ----
+const clock = s => s.slice(11, 16)
+const node = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e }
+const dot = (at, radius, colour) => L.circleMarker(at, { radius, weight: 1, color: '#fff', fillColor: colour, fillOpacity: 0.85 })
+function lines(list) {
+  // Batches draw much faster than one layer for each route.
+  for (let i = 0; i < list.length; i += 200) L.polyline(list.slice(i, i + 200), { color: '#7627d0', weight: 3, opacity: 0.6, interactive: false }).addTo(group)
+}
+function fit(points) {
+  const bounds = L.latLngBounds(points)
+  if (bounds.isValid()) map.fitBounds(bounds.pad(0.1), { maxZoom: 15 })
+}
+const zoomTo = s => fit([...s.places.map(p => [p.lat, p.lon]), ...s.routes.flat()])
+
+let drawing = 0
+async function draw() {
+  if (!map) return
+  const turn = ++drawing
+  if (layer.value) {
+    group.clearLayers()
+    for (const s of layer.value.shares) {
+      lines(s.routes)
+      for (const p of s.places) {
+        const box = node('div')
+        box.append(node('b', s.title || 'Place'), node('div', p.when + (p.days > 1 ? `, ${p.days} days` : '')))
+        dot([p.lat, p.lon], 7, '#18d08b').bindPopup(box).addTo(group)
+      }
+    }
+    fit(layer.value.shares.flatMap(s => s.places.map(p => [p.lat, p.lon])))
+    return
+  }
+  const paths = isOwner.value && routes.value && (from.value || to.value) ? (await pathsBetween(from.value, to.value)).filter(p => inRange(p[0])) : []
+  if (turn !== drawing) return
+  group.clearLayers()
+  if (!isOwner.value) return
+  lines(paths.map(p => p[1]))
+  const places = new Map()
+  for (const v of shown.value) {
+    const key = v[2].toFixed(4) + ',' + v[3].toFixed(4)
+    if (!places.has(key)) places.set(key, { at: [v[2], v[3]], visits: [], kind: 0 })
+    const p = places.get(key)
+    p.visits.push(v)
+    p.kind ||= v[4]
+  }
+  for (const p of places.values()) {
+    const popup = () => {
+      const box = node('div')
+      box.append(node('b', `${p.kind === 1 ? 'Home' : p.kind === 2 ? 'Work' : 'Place'}: ${p.visits.length} visit${p.visits.length === 1 ? '' : 's'}`))
+      for (const v of p.visits.slice(-10).reverse()) box.append(node('div', `${v[0].slice(0, 10)}  ${clock(v[0])} to ${clock(v[1])}`))
+      if (!p.kind) {
+        const button = node('button', 'Share this place')
+        button.onclick = () => { center.value = p.at; map.closePopup() }
+        box.append(button)
+      }
+      return box
+    }
+    dot(p.at, Math.min(14, 4 + Math.log2(p.visits.length) * 1.5), p.kind ? '#ff5600' : '#7627d0').bindPopup(popup).addTo(group)
+  }
+  fit([...[...places.values()].map(p => p.at), ...paths.flatMap(p => p[1])])
+}
+
+// Picks what to show: the owner's own data, or one shared layer.
+async function refresh() {
+  try {
+    if (isOwner.value) layer.value = view.value === 'me' ? null : await snapshot(view.value)
+    else {
+      const friend = me.value?.roles.includes('friend')
+      layer.value = await api(`layer=${friend ? 'friends' : 'public'}`)
+    }
+  } catch (e) {
+    status.value = e.message
+    layer.value = { shares: [] }
+  }
+  await draw()
+}
+
+// ---- account ----
+async function start() {
+  me.value = null
+  if (await identity.getUser().catch(() => null)) me.value = await api('me').catch(() => null)
+  ready.value = true
+  if (isOwner.value) await run('Loading your timeline...', loadOwner)
+  else if (me.value && !me.value.roles.includes('friend')) status.value = 'This account has no access yet. You see the public layer.'
+  await refresh()
+}
+const authError = e => (e.name === 'MissingIdentityError' ? 'Netlify Identity is not turned on for this site.' : e.message)
+async function signIn() {
+  status.value = 'Signing in...'
+  try {
+    await identity.login(email.value, password.value)
+    password.value = status.value = ''
+    await start()
+  } catch (e) { status.value = authError(e) }
+}
+async function signOut() {
+  await identity.logout().catch(() => {})
+  // A full reload removes private data from memory.
+  window.location.reload()
+}
+async function recover() {
+  if (!email.value) { status.value = 'Type your email first.'; return }
+  try {
+    await identity.requestPasswordRecovery(email.value)
+    status.value = 'Check your email for a reset link.'
+  } catch (e) { status.value = authError(e) }
+}
+async function setPassword() {
+  try {
+    if (step.value === 'invite') await identity.acceptInvite(inviteToken.value, password.value)
+    else await identity.updateUser({ password: password.value })
+    password.value = step.value = status.value = ''
+    await start()
+  } catch (e) { status.value = authError(e) }
+}
+
+watch([from, to, routes, visits], () => { if (!layer.value) draw() })
+watch(view, refresh)
+
+onMounted(async () => {
+  L = (await import('leaflet')).default
+  map = L.map(mapEl.value, { preferCanvas: true }).setView([39.7, -105], 5)
+  const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+  const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri' })
+  street.addTo(map)
+  L.control.layers({ Street: street, Satellite: satellite }).addTo(map)
+  group = L.layerGroup().addTo(map)
+  try {
+    const result = await identity.handleAuthCallback()
+    if (result?.type === 'invite') { step.value = 'invite'; inviteToken.value = result.token }
+    if (result?.type === 'recovery') step.value = 'recovery'
+  } catch (e) { status.value = authError(e) }
+  await start()
+})
+</script>
+
+<style lang="sass">
+.timeline-app
+  display: flex
+  height: 100vh
+  color: white
+  text-align: left
+
+  .side
+    box-sizing: border-box
+    flex: none
+    width: 300px
+    padding: 16px
+    overflow-y: auto
+
+  .map
+    flex: 1
+    min-width: 0
+    min-height: 0
+
+  h1
+    font-family: 'Nixie One', sans-serif
+    margin: 8px 0
+
+  label, fieldset, form, .account
+    display: block
+    margin: 10px 0
+
+  label.row
+    display: flex
+    gap: 8px
+
+  input:not([type=checkbox]), select
+    box-sizing: border-box
+    display: block
+    width: 100%
+    margin: 4px 0
+    padding: 6px
+    color: white
+    background: #1d1229
+    border: 1px solid #555
+    border-radius: 4px
+
+  button
+    margin: 4px 6px 4px 0
+    padding: 6px 12px
+    background: #7627d0
+    border-radius: 4px
+
+    &:disabled
+      opacity: 0.4
+
+  button.link
+    background: none
+    padding: 0
+    text-decoration: underline
+    text-align: left
+
+  button.day
+    display: block
+    width: 100%
+    background: none
+    text-align: left
+    border-bottom: 1px solid #333
+
+  fieldset
+    border: 1px solid #444
+    padding: 8px
+
+  .shares
+    list-style: none
+    padding: 0
+
+    li
+      margin: 6px 0
+
+  .hint, .status
+    opacity: 0.75
+    font-size: 0.9rem
+
+  .danger
+    margin-top: 20px
+    color: #ff8a65
+
+  .leaflet-popup-content
+    color: #111
+
+    button
+      color: white
+
+  @media (max-width: 800px)
+    flex-direction: column
+
+    .side
+      width: 100%
+      max-height: 50vh
+</style>
