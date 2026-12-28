@@ -25,6 +25,17 @@ The code is public, so this does not keep the feature itself secret. `/bio` stay
 Friend shares hide a 1 km area around home and work. "Anyone signed in" shares (`public` in the code) hide 5 km.
 The app also treats a spot seen on more than 30 days as home.
 
+## Routes
+
+| Line | Meaning |
+|---|---|
+| Solid | The export has recorded points. |
+| Dashed | Only the start and the end are known: a flight, a trip with no points, or a gap of more than 20 minutes and 2 km. |
+
+With no dates selected, the owner sees the routes of the latest month.
+The app sends no location data to a routing or map-matching service.
+Data imported before this change needs one more import to show the trips with no points.
+
 ## Where the data is
 
 - The browser reads `Timeline.json`. The raw file does not leave your device.

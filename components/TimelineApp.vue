@@ -42,7 +42,8 @@
         label.row
           input(type="checkbox" v-model="routes")
           | Show routes
-        p.hint(v-if="routes && !from && !to") Pick a year or dates to see routes.
+        p.hint(v-if="routes && !from && !to && latestMonth") Routes for {{ latestMonth }}. Pick a year or dates for others.
+        p.hint(v-if="routes && index.months.length") Solid line: recorded path. Dashed: only the start and end are known.
 
         details.share(:open="Boolean(center)")
           summary Share
@@ -93,7 +94,7 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import * as identity from '@netlify/identity'
-import { parseExport, mergeVisits, mergePaths, uniqueHomes } from '../lib/timeline/parse.js'
+import { parseExport, mergeVisits, mergePaths, splitPaths, uniqueHomes } from '../lib/timeline/parse.js'
 import { buildSnapshot, isBounded } from '../lib/timeline/share.js'
 import { buildFeed } from '../lib/timeline/feed.js'
 import { story } from '../lib/timeline/story.js'
@@ -105,7 +106,7 @@ const ready = ref(false), busy = ref(false), status = ref(''), step = ref(''), i
 const email = ref(''), password = ref('')
 const me = ref(null)
 const view = ref('me')
-const year = ref(''), from = ref(''), to = ref(''), routes = ref(false), center = ref(null), shownDays = reactive({})
+const year = ref(''), from = ref(''), to = ref(''), routes = ref(true), center = ref(null), shownDays = reactive({})
 const share = reactive({ title: '', level: 'friends', routes: false })
 const index = ref({ years: [], months: [], homes: [] })
 const visitsByYear = ref({})
@@ -115,6 +116,7 @@ const mapEl = ref(null)
 const months = new Map()            // month -> paths, loaded on demand
 let L, map, group
 
+const latestMonth = computed(() => index.value.months[index.value.months.length - 1])
 const isOwner = computed(() => Boolean(me.value?.roles.includes('owner')))
 const years = computed(() => index.value.years)
 const visits = computed(() => Object.keys(visitsByYear.value).sort().flatMap(y => visitsByYear.value[y]))
@@ -165,7 +167,9 @@ async function loadOwner() {
   const loaded = await Promise.all(index.value.years.map(async y => [y, (await api(`part=visits-${y}`)) || []]))
   visitsByYear.value = Object.fromEntries(loaded)
   shares.value = (await api('part=shares')) || []
-  status.value = index.value.years.length ? '' : 'No data yet. Import your Timeline file.'
+  status.value = !index.value.years.length ? 'No data yet. Import your Timeline file.'
+    // Data saved by the first version has no trips without recorded points.
+    : index.value.format !== 2 ? 'Import your Timeline file again to see every trip line.' : ''
 }
 
 async function snapshot(level) {
@@ -216,7 +220,8 @@ function importFile(event) {
     index.value = {
       years: [...new Set([...index.value.years, ...newYears])].sort(),
       months: [...new Set([...index.value.months, ...newMonths])].sort(),
-      homes: uniqueHomes([...index.value.homes, ...data.homes])
+      homes: uniqueHomes([...index.value.homes, ...data.homes]),
+      format: 2
     }
     await put('part=index', index.value)
     await publish()
@@ -259,15 +264,17 @@ const pickDay = day => { year.value = ''; from.value = to.value = day; routes.va
 const clock = s => s.slice(11, 16)
 const node = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e }
 const dot = (at, radius, colour) => L.circleMarker(at, { radius, weight: 1, color: '#fff', fillColor: colour, fillOpacity: 0.85 })
-function lines(list) {
+function lines(list, guess) {
+  const style = { color: '#7627d0', weight: guess ? 2 : 3, opacity: guess ? 0.55 : 0.7, dashArray: guess ? '4 8' : null, interactive: false }
   // Batches draw much faster than one layer for each route.
-  for (let i = 0; i < list.length; i += 200) L.polyline(list.slice(i, i + 200), { color: '#7627d0', weight: 3, opacity: 0.6, interactive: false }).addTo(group)
+  for (let i = 0; i < list.length; i += 200) L.polyline(list.slice(i, i + 200), style).addTo(group)
 }
 function fit(points) {
   const bounds = L.latLngBounds(points)
-  if (bounds.isValid()) map.fitBounds(bounds.pad(0.1), { maxZoom: 15 })
+  // No animation: Leaflet ignores a new fit while it animates the last one.
+  if (bounds.isValid()) map.fitBounds(bounds.pad(0.1), { maxZoom: 15, animate: false })
 }
-const zoomTo = s => fit([...s.places.map(p => [p.lat, p.lon]), ...s.routes.flat()])
+const zoomTo = s => fit([...s.places.map(p => [p.lat, p.lon]), ...s.routes.flat(), ...(s.links || []).flat()])
 
 let drawing = 0
 async function draw() {
@@ -276,6 +283,7 @@ async function draw() {
   if (layer.value) {
     group.clearLayers()
     for (const s of layer.value.shares) {
+      lines(s.links || [], true)
       lines(s.routes)
       for (const p of s.places) {
         const box = node('div')
@@ -286,11 +294,18 @@ async function draw() {
     fit(layer.value.shares.flatMap(s => s.places.map(p => [p.lat, p.lon])))
     return
   }
-  const paths = isOwner.value && routes.value && (from.value || to.value) ? (await pathsBetween(from.value, to.value)).filter(p => inRange(p[0])) : []
+  // Routes for the dates in view. With no dates, the latest month.
+  let paths = []
+  if (isOwner.value && routes.value) {
+    if (from.value || to.value) paths = (await pathsBetween(from.value, to.value)).filter(p => inRange(p[0]))
+    else if (latestMonth.value) paths = await loadMonth(latestMonth.value)
+  }
   if (turn !== drawing) return
   group.clearLayers()
   if (!isOwner.value) return
-  lines(paths.map(p => p[1]))
+  const { solid, dashed } = splitPaths(paths)
+  lines(dashed, true)
+  lines(solid)
   const places = new Map()
   for (const v of shown.value) {
     const key = v[2].toFixed(4) + ',' + v[3].toFixed(4)
@@ -377,7 +392,7 @@ async function setPassword() {
   } catch (e) { status.value = authError(e) }
 }
 
-watch([from, to, routes, visits], () => { if (!layer.value) draw() })
+watch([from, to, routes, visits, index], () => { if (!layer.value) draw() })
 watch(view, refresh)
 
 async function makeMap() {
