@@ -32,7 +32,7 @@
     v-row.mt-1
       v-col(v-for="shot in screenshots" :key="shot.src" cols="12" sm="6")
         v-card.info-card
-          img.media(:src="shot.src" :alt="shot.alt" loading="lazy")
+          img.shot(:src="shot.src" :alt="shot.alt" loading="lazy")
 
     h2.section-title Light in motion
     v-row
