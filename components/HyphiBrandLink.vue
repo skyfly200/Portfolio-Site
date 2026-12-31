@@ -3,12 +3,24 @@ a.hyphi-brand-link(href="https://hyphi.art" target="_blank" rel="noopener norefe
   img.hyphi-brand-link__logo(src="/ColorLogo.svg" alt="")
   span.hyphi-brand-link__text
     span.hyphi-brand-link__cta Check out my new Lighting Brand
-    span.hyphi-brand-link__name HYPHI
+    span.hyphi-brand-link__name
+      span(v-for="(letter, i) in letters" :key="i" :style="{ color: letter.color }") {{ letter.char }}
 </template>
 
 <script>
 export default {
-  name: "HyphiBrandLink"
+  name: "HyphiBrandLink",
+  // One solid color per letter, stepping from hyphi.art's orange to its purple.
+  // A CSS gradient clipped to the text did not paint here: only its shadow showed.
+  data: () => ({
+    letters: [
+      { char: "H", color: "#ff6b35" },
+      { char: "Y", color: "#de6766" },
+      { char: "P", color: "#bd6498" },
+      { char: "H", color: "#9c60c9" },
+      { char: "I", color: "#7b5cfa" }
+    ]
+  })
 }
 </script>
 
@@ -51,9 +63,5 @@ export default {
     font-size: 1.5rem
     line-height: 1.1
     letter-spacing: .12em
-    background: linear-gradient(135deg, #ff6b35, #7b5cfa)
-    -webkit-background-clip: text
-    -webkit-text-fill-color: transparent
-    background-clip: text
     filter: drop-shadow(0 0 6px rgba(255, 107, 53, 0.35))
 </style>
