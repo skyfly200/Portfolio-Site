@@ -13,6 +13,7 @@
             span.magic-line__text Multidisciplinary Magic
             span.magic-line__track(aria-hidden="true")
               i.fas.fa-magic.fa-sm
+            span.magic-line__sparkle(v-for="n in 4" :key="n" aria-hidden="true")
 
         .landing-statement(data-aos="fade-up" data-aos-delay="600")
           h3 "Any sufficiently advanced technology is indistinguishable from magic"
@@ -125,7 +126,36 @@ export default {
   justify-content: flex-end
   pointer-events: none
 
+// Small four-point stars that flash once behind the wand, then stay gone.
+.magic-line__sparkle
+  position: absolute
+  width: 0.5em
+  height: 0.5em
+  background: #ffe9a8
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%)
+  opacity: 0
+  pointer-events: none
+
+  &:nth-of-type(3)
+    left: 16%
+    top: -0.25em
+    animation-delay: 0.95s
+  &:nth-of-type(4)
+    left: 43%
+    bottom: -0.3em
+    animation-delay: 1.1s
+  &:nth-of-type(5)
+    left: 68%
+    top: -0.35em
+    animation-delay: 1.25s
+  &:nth-of-type(6)
+    right: -0.1em
+    top: -0.2em
+    animation-delay: 1.5s
+
 @media (prefers-reduced-motion: no-preference)
+  .magic-line__sparkle
+    animation: magic-sparkle 0.6s ease-out both
   .magic-line__text
     animation: magic-reveal 0.9s ease-in-out 0.7s both
   .magic-line__track
@@ -152,6 +182,17 @@ export default {
   to
     opacity: 1
     transform: translateX(0)
+
+@keyframes magic-sparkle
+  from
+    opacity: 0
+    transform: scale(0.2)
+  40%
+    opacity: 1
+    transform: scale(1) rotate(45deg)
+  to
+    opacity: 0
+    transform: scale(0.4) rotate(90deg)
 
 @keyframes scroll-hint
   0%
