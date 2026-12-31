@@ -9,8 +9,10 @@
           h1 &nbsp;Fly-Wilson
 
         .landing-caption(data-aos="fade-up" data-aos-delay="400")
-          h2 Multidisciplinary Magic&nbsp;
-            i.fas.fa-magic.fa-sm
+          h2.magic-line
+            span.magic-line__text Multidisciplinary Magic
+            span.magic-line__track(aria-hidden="true")
+              i.fas.fa-magic.fa-sm
 
         .landing-statement(data-aos="fade-up" data-aos-delay="600")
           h3 "Any sufficiently advanced technology is indistinguishable from magic"
@@ -90,10 +92,10 @@ export default {
           padding: 0px
           @media (max-width: 500px)
             margin-top: 5px
-            font-size: 1.9em
+            font-size: min(1.9em, 7vw)
           @media (max-width: 400px)
             margin-top: 10px
-            font-size: 1.8em
+            font-size: min(1.8em, 7vw)
 
       .landing-statement
         margin: 50px
@@ -102,6 +104,53 @@ export default {
           flex-wrap: wrap
           h3
             font-size: 1.5em
+
+// The wand slides to the end of the line and reveals the words behind it.
+// The styles here are the finished state, so the line shows with no animation too.
+.landing-caption .magic-line
+  display: inline-block
+  position: relative
+  white-space: nowrap
+  padding-right: 1.2em
+
+.magic-line__text
+  display: inline-block
+
+.magic-line__track
+  position: absolute
+  inset: 0
+  display: flex
+  align-items: center
+  justify-content: flex-end
+  pointer-events: none
+
+@media (prefers-reduced-motion: no-preference)
+  .magic-line__text
+    animation: magic-reveal 0.9s ease-in-out 0.7s both
+  .magic-line__track
+    animation: magic-wand 0.9s ease-in-out 0.7s both
+
+@media (prefers-reduced-motion: reduce)
+  .landing-content .landing-caption[data-aos]
+    opacity: 1 !important
+    transform: none !important
+    transition: none !important
+
+@keyframes magic-reveal
+  from
+    clip-path: inset(-20% 100% -20% -5%)
+  to
+    clip-path: inset(-20% -5% -20% -5%)
+
+@keyframes magic-wand
+  from
+    opacity: 0
+    transform: translateX(calc(-100% + 1em))
+  15%
+    opacity: 1
+  to
+    opacity: 1
+    transform: translateX(0)
 
 @keyframes scroll-hint
   0%
