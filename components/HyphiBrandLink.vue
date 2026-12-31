@@ -1,64 +1,69 @@
 <template lang="pug">
 a.hyphi-brand-link(href="https://hyphi.art" target="_blank" rel="noopener noreferrer")
-  span.hyphi-brand-link__cta Check out my new Lighting Brand
-  .hyphi-brand-link__brand
-    img.hyphi-brand-link__logo(src="/ColorLogo.svg" alt="Hyphi")
-    span.hyphi-brand-link__name HYPHI
+  span.hyphi-brand-link__cta My new brand
+  span.hyphi-brand-link__brand
+    img.hyphi-brand-link__logo(src="/ColorLogo.svg" alt="")
+    span.hyphi-brand-link__name
+      span(v-for="(letter, i) in letters" :key="i" :style="{ color: letter.color }") {{ letter.char }}
 </template>
 
 <script>
 export default {
-  name: "HyphiBrandLink"
+  name: "HyphiBrandLink",
+  // One solid color per letter, stepping from hyphi.art's orange to its purple.
+  // A CSS gradient clipped to the text did not paint here: only its shadow showed.
+  data: () => ({
+    letters: [
+      { char: "H", color: "#ff6b35" },
+      { char: "Y", color: "#de6766" },
+      { char: "P", color: "#bd6498" },
+      { char: "H", color: "#9c60c9" },
+      { char: "I", color: "#7b5cfa" }
+    ]
+  })
 }
 </script>
 
 <style lang="sass" scoped>
+// Colors from hyphi.art: --bg, --text, --border, --accent (orange), --accent2 (purple)
 .hyphi-brand-link
   display: inline-flex
   flex-direction: column
   align-items: center
-  gap: .5rem
-  padding: 1.25rem 2rem
-  position: relative
-  border-radius: 6px
-  border: 1px solid rgba(123, 92, 250, 0.3)
-  background: rgba(10, 10, 15, 0.7)
-  backdrop-filter: blur(8px)
+  gap: .3rem
+  padding: .5rem .9rem .55rem
+  border-radius: 8px
+  border: 1px solid #2a2a3a
+  background: #0a0a0f
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35)
   text-decoration: none
   transition: border-color 0.2s, box-shadow 0.2s
 
   &:hover
-    border-color: rgba(255, 107, 53, 0.5)
-    box-shadow: 0 0 20px rgba(123, 92, 250, 0.12), 0 0 40px rgba(255, 107, 53, 0.06)
-
-  &__cta
-    font-size: .8rem
-    color: rgba(255, 255, 255, 0.65)
-    letter-spacing: .03em
+    border-color: #7b5cfa
+    box-shadow: 0 0 18px rgba(123, 92, 250, 0.45)
 
   &__brand
     display: flex
     align-items: center
-    gap: .6rem
+    gap: .5rem
 
+  // The drawn mark fills about 80% of its box, so 30px matches the capitals
   &__logo
-    width: 40px
-    height: 40px
+    width: 30px
+    height: 30px
     flex-shrink: 0
+
+  &__cta
+    font-size: .68rem
+    line-height: 1.2
+    color: #e8e8f0
+    letter-spacing: .03em
 
   &__name
     font-size: 2rem
-    letter-spacing: .12em
-    background: linear-gradient(to right, #d8c8ff, #ffc4a0)
-    -webkit-background-clip: text
-    -webkit-text-fill-color: transparent
-    background-clip: text
     line-height: 1
-    filter: drop-shadow(0 0 2px rgba(200, 160, 255, 0.35)) drop-shadow(0 0 4px rgba(255, 160, 100, 0.2))
-
-  &:hover &__name
-    background: linear-gradient(to right, #b09ae8, #f09060)
-    -webkit-background-clip: text
-    background-clip: text
-    filter: drop-shadow(0 0 3px rgba(160, 120, 220, 0.4))
+    letter-spacing: .12em
+    margin-right: -.12em // the last letter's spacing would push the row off center
+    filter: drop-shadow(0 0 6px rgba(255, 107, 53, 0.35))
 </style>

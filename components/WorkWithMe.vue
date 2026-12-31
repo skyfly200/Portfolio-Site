@@ -19,12 +19,12 @@
 
       NuxtLink.wwm-card.services(to="/services" data-aos="fade-up" data-aos-delay="100")
         .wwm-icon
-          i.fas.fa-headset
-        h3.wwm-card-title IT Services
+          i.fas.fa-laptop-code
+        h3.wwm-card-title Tech Help & Tutoring
         .wwm-rate(v-if="showPricing") $30 to $150 / hr
         p.wwm-card-body Home and business IT support, device and network setup, plus 1-on-1 tech and coding tutoring.
         .wwm-link
-          span Explore IT Services
+          span Explore Tech Help
           i.fas.fa-arrow-right.ml-2
 </template>
 
