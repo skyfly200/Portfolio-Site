@@ -61,11 +61,11 @@ export default {
 
   &__close
     position: absolute
-    top: 6px
-    right: 6px
-    background: rgba(255, 255, 255, 0.08)
-    border: 1px solid rgba(255, 255, 255, 0.2)
-    color: rgba(255, 255, 255, 0.55)
+    top: -8px
+    right: -8px
+    background: #0a0a0f
+    border: 1px solid #2a2a3a
+    color: #e8e8f0
     border-radius: 50%
     width: 20px
     height: 20px
@@ -76,12 +76,12 @@ export default {
     align-items: center
     justify-content: center
     padding: 0
-    transition: color 0.2s, border-color 0.2s, background 0.2s
+    transition: border-color 0.2s
     &:hover
-      color: white
-      background: rgba(255, 255, 255, 0.15)
-      border-color: rgba(255, 255, 255, 0.45)
+      border-color: #7b5cfa
     @media (max-width: 600px)
+      top: -12px
+      right: -12px
       width: 28px
       height: 28px
       font-size: 1.1rem
