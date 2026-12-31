@@ -1,8 +1,8 @@
 <template lang="pug">
 a.hyphi-brand-link(href="https://hyphi.art" target="_blank" rel="noopener noreferrer")
-  img.hyphi-brand-link__logo(src="/ColorLogo.svg" alt="")
-  span.hyphi-brand-link__text
-    span.hyphi-brand-link__cta Check out my new Lighting Brand
+  span.hyphi-brand-link__cta My new brand
+  span.hyphi-brand-link__brand
+    img.hyphi-brand-link__logo(src="/ColorLogo.svg" alt="")
     span.hyphi-brand-link__name
       span(v-for="(letter, i) in letters" :key="i" :style="{ color: letter.color }") {{ letter.char }}
 </template>
@@ -28,9 +28,10 @@ export default {
 // Colors from hyphi.art: --bg, --text, --border, --accent (orange), --accent2 (purple)
 .hyphi-brand-link
   display: inline-flex
+  flex-direction: column
   align-items: center
-  gap: .6rem
-  padding: .5rem .9rem .5rem .7rem
+  gap: .3rem
+  padding: .5rem .9rem .55rem
   border-radius: 8px
   border: 1px solid #2a2a3a
   background: #0a0a0f
@@ -42,15 +43,16 @@ export default {
     border-color: #7b5cfa
     box-shadow: 0 0 18px rgba(123, 92, 250, 0.45)
 
-  &__logo
-    width: 34px
-    height: 34px
-    flex-shrink: 0
-
-  &__text
+  &__brand
     display: flex
-    flex-direction: column
-    gap: .15rem
+    align-items: center
+    gap: .5rem
+
+  // The drawn mark fills about 80% of its box, so 30px matches the capitals
+  &__logo
+    width: 30px
+    height: 30px
+    flex-shrink: 0
 
   &__cta
     font-size: .68rem
@@ -59,9 +61,9 @@ export default {
     letter-spacing: .03em
 
   &__name
-    align-self: flex-start
-    font-size: 1.5rem
-    line-height: 1.1
+    font-size: 2rem
+    line-height: 1
     letter-spacing: .12em
+    margin-right: -.12em // the last letter's spacing would push the row off center
     filter: drop-shadow(0 0 6px rgba(255, 107, 53, 0.35))
 </style>
