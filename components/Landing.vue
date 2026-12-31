@@ -107,7 +107,8 @@ export default {
 
 // The wand slides to the end of the line and reveals the words behind it.
 // The styles here are the finished state, so the line shows with no animation too.
-.landing-caption .magic-line
+// Longer than the h2 rule above, which would otherwise remove the wand's space
+.landing-wrapper .landing .landing-content .landing-caption h2.magic-line
   display: inline-block
   position: relative
   white-space: nowrap
