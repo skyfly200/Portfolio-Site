@@ -2,9 +2,7 @@
 .wrapper
   Landing
   Welcome
-  WorkWithMe
-  Skills
-  Resume
+  WorkHub
   Quote
   Contact
   Footer
