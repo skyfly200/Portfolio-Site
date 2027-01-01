@@ -107,8 +107,8 @@ export default {
           {
             src: "/images/case-studies/randomness-3-omnipotent-artist.svg",
             width: 720,
-            height: 1470,
-            alt: "The Omnipotent Artist: a crystal ball shows the next mint, #1116, before it is minted. It looks at upcoming blocks and picks one. Shown: Chromie Squiggle #1116 by Snowfro on Art Blocks, 801 hues, one of only two according to Art Blocks. A made-up dream mint: a Hyper Pipe with a perfect spectrum.",
+            height: 1280,
+            alt: "The Omnipotent Artist: a lit crystal ball shows Chromie Squiggle #1116 by Snowfro on Art Blocks, locked on block +7, with small dim balls for blocks +5, +6, +8 and +9. Three things lock it in: the block number, token ID #1116, and a minting address picked with CREATE2. 801 hues, one of only two according to Art Blocks. A made-up dream mint: a Hyper Pipe with a perfect spectrum.",
           },
         ],
         challenge: "Generative art projects like ArtBlocks relied on a random seed at mint time to produce each token's unique artwork. The randomness source combined the block number, token ID, and minting address. Unlike a block hash — which is only known once a block is confirmed — the block number is fully predictable well in advance. This meant anyone could pre-compute exactly what output they would get from any given mint with no time pressure whatsoever: the inputs were public, the formula was public, and the result was entirely deterministic. No specialized hardware or speed advantage required — just the math.",
