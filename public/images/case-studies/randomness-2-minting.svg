@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1090" width="720" height="1090" role="img" aria-label="Minting from a chosen address with CREATE2">
+<title>Minting from a chosen address with CREATE2</title>
+<rect width="720" height="1090" rx="24" fill="#141414"/>
+<g font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" text-anchor="middle">
+<text x="360" y="60" dy=".35em" font-size="42" fill="#ffffff" font-weight="700">Minting from that address</text>
+<text x="360" y="110" dy=".35em" font-size="30" fill="#bdbdbd">A new contract does the mint</text>
+<rect x="100" y="150" width="580" height="128" rx="16" fill="#212121" stroke="#4a4a4a" stroke-width="3"/>
+<circle cx="52" cy="214" r="28" fill="none" stroke="#bdbdbd" stroke-width="3"/><text x="52" y="214" dy=".35em" font-size="30" font-weight="700" fill="#bdbdbd">1</text>
+<text x="390" y="192" dy=".35em" font-size="34" fill="#ffffff" font-weight="700">Find 12 salts off chain</text>
+<text x="390" y="240" dy=".35em" font-size="29" fill="#bdbdbd">one for each of the next blocks</text>
+<path d="M390 282V296" stroke="#bdbdbd" stroke-width="6" fill="none"/><path d="M390 310L376 292H404Z" fill="#bdbdbd"/>
+<rect x="100" y="314" width="580" height="128" rx="16" fill="#212121" stroke="#4a4a4a" stroke-width="3"/>
+<circle cx="52" cy="378" r="28" fill="none" stroke="#bdbdbd" stroke-width="3"/><text x="52" y="378" dy=".35em" font-size="30" font-weight="700" fill="#bdbdbd">2</text>
+<text x="390" y="356" dy=".35em" font-size="34" fill="#ffffff" font-weight="700">Send them to your factory</text>
+<text x="390" y="404" dy=".35em" font-size="29" fill="#bdbdbd">all in one transaction</text>
+<path d="M390 446V460" stroke="#bdbdbd" stroke-width="6" fill="none"/><path d="M390 474L376 456H404Z" fill="#bdbdbd"/>
+<rect x="100" y="478" width="580" height="128" rx="16" fill="#212121" stroke="#ff9a66" stroke-width="3"/>
+<circle cx="52" cy="542" r="28" fill="none" stroke="#ff9a66" stroke-width="3"/><text x="52" y="542" dy=".35em" font-size="30" font-weight="700" fill="#ff9a66">3</text>
+<text x="390" y="520" dy=".35em" font-size="34" fill="#ff9a66" font-weight="700">Factory runs CREATE2</text>
+<text x="390" y="568" dy=".35em" font-size="29" fill="#bdbdbd">the minter lands at that address</text>
+<path d="M390 610V624" stroke="#bdbdbd" stroke-width="6" fill="none"/><path d="M390 638L376 620H404Z" fill="#bdbdbd"/>
+<rect x="100" y="642" width="580" height="128" rx="16" fill="#212121" stroke="#ff9a66" stroke-width="3"/>
+<circle cx="52" cy="706" r="28" fill="none" stroke="#ff9a66" stroke-width="3"/><text x="52" y="706" dy=".35em" font-size="30" font-weight="700" fill="#ff9a66">4</text>
+<text x="390" y="684" dy=".35em" font-size="34" fill="#ff9a66" font-weight="700">Minter buys the token</text>
+<text x="390" y="732" dy=".35em" font-size="29" fill="#bdbdbd">the hash sees the chosen address</text>
+<path d="M390 774V788" stroke="#bdbdbd" stroke-width="6" fill="none"/><path d="M390 802L376 784H404Z" fill="#bdbdbd"/>
+<rect x="100" y="806" width="580" height="128" rx="16" fill="#212121" stroke="#4a4a4a" stroke-width="3"/>
+<circle cx="52" cy="870" r="28" fill="none" stroke="#bdbdbd" stroke-width="3"/><text x="52" y="870" dy=".35em" font-size="30" font-weight="700" fill="#bdbdbd">5</text>
+<text x="390" y="848" dy=".35em" font-size="34" fill="#ffffff" font-weight="700">Token goes to your wallet</text>
+<text x="390" y="896" dy=".35em" font-size="29" fill="#bdbdbd">then the minter deletes itself</text>
+<text x="360" y="1010" dy=".35em" font-size="30" fill="#bdbdbd">If someone else mints first,</text>
+<text x="360" y="1050" dy=".35em" font-size="30" fill="#bdbdbd">it stops and nothing mints</text>
+</g></svg>
