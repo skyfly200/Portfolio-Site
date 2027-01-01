@@ -37,6 +37,9 @@
             li.study-text(v-for="point in study.solution" :key="point") {{ point }}
           p.study-text(v-else) {{ study.solution }}
 
+        .study-figures.mb-6(v-if="study.figures")
+          img.study-figure(v-for="figure in study.figures" :key="figure.src" :src="figure.src" :alt="figure.alt" :width="figure.width" :height="figure.height" loading="lazy")
+
         .outcome-box
           .study-label The Outcome
           p.study-text {{ study.outcome }}
@@ -88,7 +91,20 @@ export default {
       {
         context: "Ethereum Generative Art · TinyBoxes & ArtBlocks",
         title: "On-Chain Randomness Vulnerability & Solution",
-        image: "/images/case-studies/onchain-randomness.jpg",
+        figures: [
+          {
+            src: "/images/case-studies/randomness-1-steering.svg",
+            width: 720,
+            height: 980,
+            alt: "How the random value could be steered. The hash used the mint count, which you can read from the contract, the block number, which you know in advance, and the minter address, which you choose with CREATE2. So you can see the art before you mint it.",
+          },
+          {
+            src: "/images/case-studies/randomness-2-minting.svg",
+            width: 720,
+            height: 1090,
+            alt: "Minting from a chosen address. 1: find 12 salts off chain, one for each of the next blocks. 2: send them to your factory in one transaction. 3: the factory uses CREATE2 to put a minter contract at the chosen address. 4: the minter buys the token. 5: the token goes to your wallet and the minter deletes itself. If someone else mints first, it stops.",
+          },
+        ],
         challenge: "Generative art projects like ArtBlocks relied on a random seed at mint time to produce each token's unique artwork. The randomness source combined the block number, token ID, and minting address. Unlike a block hash — which is only known once a block is confirmed — the block number is fully predictable well in advance. This meant anyone could pre-compute exactly what output they would get from any given mint with no time pressure whatsoever: the inputs were public, the formula was public, and the result was entirely deterministic. No specialized hardware or speed advantage required — just the math.",
         solution: "To demonstrate the severity, I built two tools. The first, Omnipotent Artist, let anyone visualize exactly what token they would mint in any upcoming block. The second used Ethereum's CREATE2 opcode to deploy a contract to a precisely calculated address, then use that contract to execute the mint — making the minting address a controllable input, allowing iteration through potential addresses until finding one that produced exactly the desired token. To prove the real-world stakes, I demonstrated the exploit against ArtBlocks' Chromie Squiggles on testnet, generating pieces of greater rarity than some that had sold for millions of dollars. Rather than use Chainlink VRF — which would introduce an oracle dependency and async callback — I built a fully on-chain solution using data points that change unpredictably block-to-block as a byproduct of organic user activity: token supplies of assets like DAI and USDC that are constantly minted and burned in unrelated transactions. By reading several of these intractable, ever-shifting values into the randomness calculation, the seed becomes impossible to predict in advance.",
         outcome: "I brought the vulnerability to ArtBlocks' attention along with proof-of-concept exploits demonstrating exactly how their first-generation contracts could be gamed. They adopted the improved randomness system into their later contract generations — ensuring the integrity of randomness for generative art projects across their entire platform.",
@@ -127,6 +143,18 @@ export default {
       border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important
       transform: translateY(-3px)
       box-shadow: 0 14px 40px color-mix(in srgb, var(--accent) 20%, transparent) !important
+
+  .study-figures
+    display: flex
+    flex-direction: column
+    align-items: center
+    gap: 16px
+
+  .study-figure
+    display: block
+    width: 100%
+    max-width: 520px
+    height: auto
 
   .study-banner
     border-bottom: 1px solid rgba(255,255,255,0.08)

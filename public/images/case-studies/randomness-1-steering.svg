@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 980" width="720" height="980" role="img" aria-label="How the random value could be steered">
+<title>How the random value could be steered</title>
+<rect width="720" height="980" rx="24" fill="#141414"/>
+<g font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" text-anchor="middle">
+<text x="360" y="60" dy=".35em" font-size="42" fill="#ffffff" font-weight="700">Steering the random value</text>
+<text x="360" y="110" dy=".35em" font-size="30" fill="#bdbdbd">Each input was known or chosen</text>
+<rect x="60" y="150" width="600" height="120" rx="16" fill="#212121" stroke="#4a4a4a" stroke-width="3"/>
+<text x="360" y="190" dy=".35em" font-size="36" fill="#ffffff" font-weight="700">Mint count</text>
+<text x="360" y="235" dy=".35em" font-size="30" fill="#bdbdbd">read it from the contract</text>
+<rect x="60" y="290" width="600" height="120" rx="16" fill="#212121" stroke="#4a4a4a" stroke-width="3"/>
+<text x="360" y="330" dy=".35em" font-size="36" fill="#ffffff" font-weight="700">Block number</text>
+<text x="360" y="375" dy=".35em" font-size="30" fill="#bdbdbd">you know the next ones</text>
+<rect x="60" y="430" width="600" height="220" rx="16" fill="#212121" stroke="#ff9a66" stroke-width="3"/>
+<text x="360" y="472" dy=".35em" font-size="36" fill="#ff9a66" font-weight="700">Minter address</text>
+<text x="360" y="517" dy=".35em" font-size="30" fill="#ffffff">you choose it with CREATE2</text>
+<text x="360" y="569" dy=".35em" font-size="30" fill="#bdbdbd">hash(factory, salt, code)</text>
+<text x="360" y="614" dy=".35em" font-size="30" fill="#bdbdbd">new salt = new address</text>
+<path d="M360 662V702" stroke="#bdbdbd" stroke-width="6" fill="none"/><path d="M360 716L346 698H374Z" fill="#bdbdbd"/>
+<rect x="60" y="722" width="600" height="120" rx="16" fill="#212121" stroke="#c9a2ff" stroke-width="3"/>
+<text x="360" y="762" dy=".35em" font-size="36" fill="#c9a2ff" font-weight="700">keccak256 of all three</text>
+<text x="360" y="807" dy=".35em" font-size="30" fill="#ffffff">the hash that draws the art</text>
+<text x="360" y="895" dy=".35em" font-size="34" fill="#ff9a66" font-weight="700">So you can see the art</text>
+<text x="360" y="937" dy=".35em" font-size="34" fill="#ff9a66" font-weight="700">before you mint it</text>
+</g></svg>
